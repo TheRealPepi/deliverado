@@ -1,8 +1,9 @@
-// The steps of a visit's two wizards, and what each one needs before the
-// salesperson can go on: the check-in on arriving (who they're visiting and
-// the photo of the storefront, as proof they're there) and the report of how
-// it went, which starts with where they are. The rules of the data itself are
-// the server's (convex/lib/visits). Leaving is one tap on the home screen.
+// The steps of a visit, and what each one needs before the salesperson can go
+// on. They are two wizards in a row: the check-in on arriving (who they're
+// visiting and the photo of the storefront, as proof they're there), whose
+// "Empezar visita" opens the report of how it went, which starts with where
+// they are and ends the visit with "Terminar visita". The rules of the data
+// itself are the server's (convex/lib/visits).
 import {
   contactProblem,
   followUpProblem,
@@ -26,7 +27,7 @@ export const CHECK_IN_STEPS: { key: CheckInStepKey; title: string; hint?: string
   {
     key: "confirm",
     title: "Empieza tu visita",
-    hint: "La hora de llegada será la del momento en que la empieces.",
+    hint: "La hora de llegada será la del momento en que la empieces. Después sigue el reporte.",
   },
 ];
 
@@ -83,28 +84,28 @@ const STEPS: Step[] = [
   {
     key: "finish",
     title: "Revisa el reporte",
-    hint: "Al tocar «Guardar reporte» ya no se puede cambiar.",
+    hint: "Al tocar «Terminar visita» se guarda la hora de salida y el reporte ya no se puede cambiar.",
   },
 ];
 
 /** What of a visit its report's steps and their rules look at, besides the report itself. */
-type Departure = Pick<LocalVisit, "leftAt" | "leftLocation">;
+type Departure = Pick<LocalVisit, "departureMissed" | "leftLocation">;
 
 /**
  * The steps of this report:
- * - where they are is only asked of a visit with a departure to place (not one
- *   whose departure nobody recorded: by then they are somewhere else);
+ * - where they are is asked first, but not of a visit whose departure nobody
+ *   recorded: by then they are somewhere else;
  * - the storefront photo is the check-in's, so it is only asked for with
  *   `askStorefront`: a visit that has none (it started before the check-in
  *   took it) or whose photo can't be read any more;
  * - a visit that ended in "sin interés" has nothing to follow up.
  */
 export function visitSteps(
-  visit: Pick<ReportDraft, "result"> & Pick<Departure, "leftAt">,
+  visit: Pick<ReportDraft, "result"> & Pick<Departure, "departureMissed">,
   askStorefront = false,
 ): Step[] {
   return STEPS.filter((s) => {
-    if (s.key === "location") return visit.leftAt !== undefined;
+    if (s.key === "location") return !visit.departureMissed;
     if (s.key === "storefront") return askStorefront;
     if (s.key === "next") return !visit.result || needsFollowUp(visit.result);
     return true;

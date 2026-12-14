@@ -6,7 +6,6 @@ import { WizardFrame } from "../../components/WizardFrame";
 import { isoDate } from "../../lib/dates";
 import type { DoneState } from "../../lib/fieldHome";
 import {
-  hasDeparted,
   isActive,
   listLocalVisits,
   reportOf,
@@ -20,14 +19,15 @@ import { useVisitsOutbox } from "../../lib/VisitsOutboxProvider";
 import { visitStepProblem, visitSteps, type VisitStepKey } from "../../lib/visitSteps";
 import { ContactStep, FinishStep, LocationStep, NextStep, ResultStep } from "./steps";
 
-/** The report is filled in once the visit ended ("Terminar visita"), and only until it is saved. */
+/** The report is filled in during the visit, until "Terminar visita" saves it. */
 const canReport = (visit: LocalVisit | undefined): visit is LocalVisit =>
-  visit !== undefined && hasDeparted(visit) && visit.reportSavedAt === undefined;
+  visit !== undefined && visit.reportSavedAt === undefined;
 
 /**
- * The report of the visit they just ended: where they are, who they saw and
- * how it went. "Terminar visita" opens it, with the visit's times already
- * settled: however long it takes to fill in, saving it changes neither.
+ * The report of the visit they're on: where they are, who they saw and how it
+ * went. "Empezar visita" opens it, and they can leave it and come back from
+ * the home screen. Its last step's "Terminar visita" ends the visit, at that
+ * moment, and saves the report with it.
  */
 export function VisitWizard({ me }: { me: Me }) {
   const navigate = useNavigate();
@@ -90,8 +90,8 @@ export function VisitWizard({ me }: { me: Me }) {
     window.scrollTo(0, 0);
   };
 
-  // "Guardar reporte": saved on the phone, with or without signal;
-  // VisitsOutboxProvider uploads it. The visit's times aren't touched.
+  // "Terminar visita": the departure and the report, saved on the phone with
+  // or without signal; VisitsOutboxProvider uploads them.
   async function save(v: LocalVisit) {
     setBusy(true);
     setError(null);
@@ -110,7 +110,7 @@ export function VisitWizard({ me }: { me: Me }) {
     }
     navigate("/", {
       replace: true,
-      state: { done: "report", name: v.clientName, queued: !online } satisfies DoneState,
+      state: { done: "visit", name: v.clientName, queued: !online } satisfies DoneState,
     });
   }
 
@@ -133,7 +133,7 @@ export function VisitWizard({ me }: { me: Me }) {
       hint={step.hint}
       error={error}
       busy={busy}
-      saveLabel="Guardar reporte"
+      saveLabel="Terminar visita"
       onBack={stepIndex > 0 ? () => goTo(steps[stepIndex - 1].key) : undefined}
       onNext={next}
     >
@@ -173,7 +173,7 @@ export function VisitWizard({ me }: { me: Me }) {
           draft={visit}
           client={visit}
           arrivedAt={visit.arrivedAt}
-          leftAt={visit.leftAt}
+          askLocation={!visit.departureMissed}
           leftLocation={visit.leftLocation}
           askStorefront={askStorefront}
           onEdit={goTo}

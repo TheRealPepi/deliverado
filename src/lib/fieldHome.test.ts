@@ -5,19 +5,16 @@ test("the home screen confirms what a wizard just saved", () => {
   expect(doneToast({ done: "delivery", name: "Hotel Sol" })).toEqual({
     text: "Entrega guardada · Hotel Sol",
   });
-  expect(doneToast({ done: "arrival", name: "Hotel Sol" })).toEqual({
-    text: "Llegada guardada · Hotel Sol",
-  });
-  expect(doneToast({ done: "report", name: "Hotel Sol", queued: false })).toEqual({
-    text: "Reporte guardado · Hotel Sol",
+  expect(doneToast({ done: "visit", name: "Hotel Sol", queued: false })).toEqual({
+    text: "Visita guardada · Hotel Sol",
   });
   // Without signal it says where it was kept, and stays longer.
   expect(doneToast({ done: "delivery", name: "Hotel Sol", queued: true })).toEqual({
     text: "Guardada en el teléfono · se subirá cuando haya señal",
     long: true,
   });
-  expect(doneToast({ done: "report", name: "Hotel Sol", queued: true })).toEqual({
-    text: "Reporte guardado en el teléfono · se subirá cuando haya señal",
+  expect(doneToast({ done: "visit", name: "Hotel Sol", queued: true })).toEqual({
+    text: "Visita guardada en el teléfono · se subirá cuando haya señal",
     long: true,
   });
 });

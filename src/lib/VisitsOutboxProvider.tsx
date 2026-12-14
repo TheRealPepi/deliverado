@@ -8,12 +8,10 @@ import {
   discard,
   isActive,
   isWaiting,
-  leave,
   listLocalVisits,
-  markMissed,
   needsSync,
   patchReport,
-  putLocalVisits,
+  putLocalVisit,
   removeLocalVisitIf,
   saveReport,
   syncWork,
@@ -33,7 +31,7 @@ import { uploadVisit } from "./visitUpload";
 type VisitsOutbox = {
   /** False until the phone's visits were read: before that nobody knows if there's one going on. */
   loaded: boolean;
-  /** The visit they're on or still have to report, if any. */
+  /** The visit they're on, if any: started and not ended yet. */
   active: LocalVisit | undefined;
   /** Visits they're done with whose data hasn't all reached the server, oldest first. */
   waiting: LocalVisit[];
@@ -47,16 +45,15 @@ type VisitsOutbox = {
    * there turned out to be a visit to finish first, and nothing was done.
    */
   arrive: (checkIn: CheckIn) => Promise<boolean>;
-  /** "Terminar visita": saves the time. Where they are is the first thing its report asks. */
-  leave: (id: string) => Promise<void>;
-  /** Keeps where they are after leaving. Never fails: `saveReport` saves it again. */
+  /** Keeps where they are during the visit. Never fails: `saveReport` saves it again. */
   locateDeparture: (id: string, location: LatLng) => void;
-  /** They left without tapping "Terminar visita". */
-  markMissed: (id: string) => Promise<void>;
   discard: (id: string) => Promise<void>;
   /** Keeps what was typed in the report. Never fails: what matters is `saveReport`. */
   patchReport: (id: string, changes: Partial<ReportDraft>) => void;
-  /** "Guardar reporte", for a report the wizard already checked, with where they were on leaving. */
+  /**
+   * "Terminar visita", for a report the wizard already checked, with where
+   * they were: the visit ends now and its report is saved.
+   */
   saveReport: (id: string, report: ReportDraft, leftLocation: LatLng | undefined) => Promise<void>;
   /** Uploads now, including reports that failed before. */
   syncNow: () => void;
@@ -71,7 +68,7 @@ export function useVisitsOutbox(): VisitsOutbox | null {
 
 /**
  * Keeps the salesperson's visits on the phone and tells the server about them:
- * each tap ("Empezar visita", "Terminar visita", "Guardar reporte"…) is saved here first, with or
+ * each tap ("Empezar visita", "Terminar visita"…) is saved here first, with or
  * without signal, and goes up right away if it can. What is waiting goes up
  * when the deliveries' does (`useUploadQueue`).
  */
@@ -153,10 +150,10 @@ export function VisitsOutboxProvider({ me, children }: { me: Me; children: React
     async (checkIn: CheckIn) => {
       let started: boolean;
       try {
-        const toSave = arrival(await listLocalVisits(me._id), me._id, Date.now(), checkIn);
+        const visit = arrival(await listLocalVisits(me._id), me._id, Date.now(), checkIn);
         // Null: the screen was behind, there is a visit to finish first.
-        if (toSave) await putLocalVisits(toSave);
-        started = toSave !== null;
+        if (visit) await putLocalVisit(visit);
+        started = visit !== null;
       } catch {
         throw new Error(STORAGE_ERROR);
       }
@@ -167,16 +164,9 @@ export function VisitsOutboxProvider({ me, children }: { me: Me; children: React
     [me._id, refresh, saved],
   );
 
-  const leaveVisit = useCallback((id: string) => write(id, (v) => leave(v, Date.now())), [write]);
-
   const locateDeparture = useCallback((id: string, location: LatLng) => {
     void updateLocalVisit(id, (v) => withLeftLocation(v, location)).catch(() => {});
   }, []);
-
-  const markVisitMissed = useCallback(
-    (id: string) => write(id, (v) => markMissed(v, Date.now())),
-    [write],
-  );
 
   const discardVisit = useCallback(
     (id: string) => write(id, (v) => discard(v, Date.now())),
@@ -222,9 +212,7 @@ export function VisitsOutboxProvider({ me, children }: { me: Me; children: React
       uploadingId,
       refresh,
       arrive,
-      leave: leaveVisit,
       locateDeparture,
-      markMissed: markVisitMissed,
       discard: discardVisit,
       patchReport: patchVisitReport,
       saveReport: saveVisitReport,
@@ -235,9 +223,7 @@ export function VisitsOutboxProvider({ me, children }: { me: Me; children: React
       uploadingId,
       refresh,
       arrive,
-      leaveVisit,
       locateDeparture,
-      markVisitMissed,
       discardVisit,
       patchVisitReport,
       saveVisitReport,

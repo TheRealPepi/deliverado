@@ -15,7 +15,6 @@ import {
   CONTACT_ROLES,
   FOLLOW_UP_IN,
   formatAmount,
-  formatDuration,
   NEXT_STEPS,
   parseAmount,
   VISIT_REJECTION_LABEL,
@@ -64,7 +63,7 @@ function Chips<T extends string>({
 
 // ---------------------------------------------------------------- Llegada
 
-/** The check-in, to look over before "Empezar visita" starts it. */
+/** The check-in, to look over before "Empezar visita" starts the visit. */
 export function ConfirmArrivalStep({
   draft,
   onEdit,
@@ -90,12 +89,12 @@ export function ConfirmArrivalStep({
   );
 }
 
-// ---------------------------------------------------------------- Salida
+// ---------------------------------------------------------------- Ubicación
 
 /**
- * Where the phone says they are once they tapped "Terminar visita", as proof
- * of the visit. Asked on reaching the step, and again whenever they want a
- * better one.
+ * Where the phone says they are during the visit, as proof of it: the first
+ * thing after "Empezar visita". Asked on reaching the step, and again whenever
+ * they want a better one.
  */
 export function LocationStep({
   value,
@@ -374,7 +373,7 @@ export function FinishStep({
   draft,
   client,
   arrivedAt,
-  leftAt,
+  askLocation,
   leftLocation,
   askStorefront,
   onEdit,
@@ -382,11 +381,10 @@ export function FinishStep({
   draft: ReportDraft;
   /** Who the visit is with: said on arriving, not part of the report. */
   client: Pick<LocalVisit, "clientId" | "clientName" | "type">;
-  /** The visit's own clock, shown but not part of the report: saving it changes neither. */
+  /** When the visit started. When it ends is the tap that saves this. */
   arrivedAt: number;
-  /** Missing when nobody recorded when they left. */
-  leftAt: number | undefined;
-  /** Where they were after leaving; not asked for without `leftAt`. */
+  /** Where they are is one of this report's steps (see `visitSteps`). */
+  askLocation: boolean;
   leftLocation: LatLng | undefined;
   /** The storefront photo is this report's to take (see `visitSteps`), not the check-in's. */
   askStorefront: boolean;
@@ -396,22 +394,12 @@ export function FinishStep({
   return (
     <div className={`card ${shared.review}`}>
       <ReviewRow label="Llegada">{formatTime(arrivedAt)}</ReviewRow>
-      <ReviewRow label="Salida">
-        {leftAt !== undefined ? (
-          <>
-            {formatTime(leftAt)}
-            <span className={shared.muted}>duró {formatDuration(leftAt - arrivedAt)}</span>
-          </>
-        ) : (
-          "Sin registrar"
-        )}
-      </ReviewRow>
       <ReviewRow label="Cliente">
         <strong>{client.clientName}</strong>
         {!client.clientId && <span className={shared.newTag}>Nuevo</span>}
         {client.type && <span className={shared.muted}>{VISIT_TYPE_LABEL[client.type]}</span>}
       </ReviewRow>
-      {leftAt !== undefined && (
+      {askLocation && (
         <ReviewRow label="Ubicación" onEdit={() => onEdit("location")}>
           {leftLocation ? (
             <>

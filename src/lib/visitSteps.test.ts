@@ -11,9 +11,8 @@ import {
 } from "./visitSteps";
 
 const CONTEXT = { phoneCountryCode: "52", visitDay: "2026-12-07" };
-const NOW = Date.UTC(2026, 11, 7, 16);
 
-/** A report with every step answered. */
+/** A report with every step answered but where they are, which is the visit's. */
 const complete = (changes: Partial<ReportDraft> = {}): ReportDraft => ({
   ...emptyReport(),
   photos: { storefront: new Blob(["fachada"]) },
@@ -82,20 +81,19 @@ test("a confirmed check-in is what the visit keeps: the client, its type and the
 });
 
 test("the report asks where they are first, and only for what this visit owes", () => {
-  // They tapped "Terminar visita": the client and the photo are the check-in's.
-  const left = { leftAt: NOW };
+  // They tapped "Empezar visita": the client and the photo are the check-in's.
   const all = ["location", "contact", "result", "next", "finish"];
-  expect(keys(left)).toEqual(all);
+  expect(keys({})).toEqual(all);
   expect(emptyReport().step).toBe(all[0]);
   for (const result of ["pedido", "cotizacion", "muestra", "volver"] as const) {
-    expect(keys({ ...left, result })).toEqual(all);
+    expect(keys({ result })).toEqual(all);
   }
   // A visit that ended without interest has no next step to fill.
-  expect(keys({ ...left, result: "no_interesado" })).toEqual(all.filter((k) => k !== "next"));
+  expect(keys({ result: "no_interesado" })).toEqual(all.filter((k) => k !== "next"));
   // Nobody recorded the departure: where they are by now says nothing of it.
-  expect(keys({})).toEqual(all.filter((k) => k !== "location"));
+  expect(keys({ departureMissed: true })).toEqual(all.filter((k) => k !== "location"));
   // A visit without the check-in's photo (from before it took one) owes it here.
-  expect(visitSteps(left, true).map((s) => s.key)).toEqual(["location", "storefront", ...all.slice(1)]);
+  expect(visitSteps({}, true).map((s) => s.key)).toEqual(["location", "storefront", ...all.slice(1)]);
 });
 
 test("each step asks for its own data", () => {
@@ -125,22 +123,23 @@ test("each step asks for its own data", () => {
 });
 
 test("the report can only be saved with every step done", () => {
-  expect(visitStepProblem("finish", complete(), CONTEXT)).toBeNull();
-  // Where they are, of a visit with a departure to place.
-  const left = { ...complete(), leftAt: NOW };
-  expect(visitStepProblem("finish", left, CONTEXT)).toContain("ubicación");
-  expect(visitStepProblem("finish", { ...left, leftLocation: HERE }, CONTEXT)).toBeNull();
+  // Where they are comes first.
+  expect(visitStepProblem("finish", complete(), CONTEXT)).toContain("ubicación");
+  const located = (changes: Partial<ReportDraft> = {}) => ({ ...complete(changes), leftLocation: HERE });
+  expect(visitStepProblem("finish", located(), CONTEXT)).toBeNull();
+  // Not of a visit whose departure nobody recorded.
+  expect(visitStepProblem("finish", { ...complete(), departureMissed: true }, CONTEXT)).toBeNull();
   // The storefront photo, of a visit that owes it.
   const owed = { ...CONTEXT, askStorefront: true };
-  expect(visitStepProblem("finish", complete({ photos: {} }), owed)).toContain("fachada");
-  expect(visitStepProblem("finish", complete(), owed)).toBeNull();
-  expect(visitStepProblem("finish", complete({ followUpOn: "" }), CONTEXT)).toContain("fecha de seguimiento");
+  expect(visitStepProblem("finish", located({ photos: {} }), owed)).toContain("fachada");
+  expect(visitStepProblem("finish", located(), owed)).toBeNull();
+  expect(visitStepProblem("finish", located({ followUpOn: "" }), CONTEXT)).toContain("fecha de seguimiento");
   // Without interest the follow-up isn't asked for, even with nothing in it.
-  const no = complete({ result: "no_interesado", rejectionReason: "otro", nextStep: "", followUpOn: "" });
+  const no = located({ result: "no_interesado", rejectionReason: "otro", nextStep: "", followUpOn: "" });
   expect(visitStepProblem("finish", no, CONTEXT)).toBeNull();
   // What the first problem is follows the order of the steps.
   const noContact = { name: "", role: "", whatsapp: "" };
-  expect(visitStepProblem("finish", complete({ contact: noContact, result: undefined }), CONTEXT)).toContain(
+  expect(visitStepProblem("finish", located({ contact: noContact, result: undefined }), CONTEXT)).toContain(
     "nombre de la persona",
   );
 });

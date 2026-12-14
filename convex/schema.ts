@@ -348,10 +348,10 @@ export default defineSchema({
     .index("by_company", ["companyId"]),
 
   // A salesperson's visit to a client or prospect. It is created when they
-  // confirm they arrived and then only gains facts: the departure ("Terminar visita"), the report
-  // (who they saw and how it went) or a discard. A fact, once saved, never
-  // changes; what the visit is at any moment (`visitStatus`) is worked out
-  // from which facts it has.
+  // confirm they arrived and then only gains facts: the departure and the
+  // report (who they saw and how it went), which "Terminar visita" saves
+  // together, or a discard. A fact, once saved, never changes; what the visit
+  // is at any moment (`visitStatus`) is worked out from which facts it has.
   visits: defineTable({
     companyId,
     salespersonId: v.id("users"),
@@ -362,13 +362,15 @@ export default defineSchema({
     // GPS position taken on arriving. Only in visits from before the check-in
     // took the storefront photo instead.
     location: v.optional(locationObj),
-    // When they tapped "Terminar visita", and where the phone was after it, as
-    // proof they were there: the first thing the report asks for, and sent
-    // with it. Missing when the departure was, or if it was invalid.
+    // When they tapped "Terminar visita", at the end of the report, and where
+    // the phone was during the visit, as proof they were there: the first
+    // thing the report asks for, and sent with it (in visits from before the
+    // visit became one flow, where it was after they left). Missing when the
+    // departure was, or if it was invalid.
     leftAt: v.optional(v.number()),
     leftLocation: v.optional(locationObj),
-    // Only ever `true`, and never with `leftAt`: they left without tapping
-    // "Terminar visita", so nobody knows when.
+    // Only ever `true`, and never with `leftAt`: the visit stayed open for so
+    // long that nobody knows when they left.
     departureMissed: v.optional(v.boolean()),
     // When the salesperson discarded it (a tap by mistake, nobody there…).
     discardedAt: v.optional(v.number()),

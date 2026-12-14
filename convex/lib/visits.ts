@@ -120,7 +120,7 @@ export function reportProblem(
   );
 }
 
-// ───── The clock: the arrival, "Terminar visita" and what the visit is meanwhile ─────
+// ───── The clock: the arrival, the departure and what the visit is meanwhile ─────
 
 /** A GPS fix, as the phone gives it. */
 type VisitPoint = Point & { accuracy?: number };
@@ -177,7 +177,7 @@ export function mergeVisitFacts(
   };
 }
 
-/** After this long without "Terminar visita", the salesperson has most likely left without tapping it. */
+/** After this long without "Terminar visita", the salesperson has most likely left without ending the visit. */
 export const STALE_AFTER_MS = 12 * 60 * 60 * 1000;
 
 /** What of a visit says how far along it is; a missing fact can be undefined or null. */
@@ -189,7 +189,7 @@ export type VisitProgress = {
   reportedAt?: number | null;
 };
 
-/** Nobody has said the visit ended: no "Terminar visita", no missed departure, no discard. */
+/** Nobody has said the visit ended: no departure, no missed departure, no discard. */
 export const isVisitOpen = (visit: VisitProgress) =>
   visit.leftAt == null && !visit.departureMissed && visit.discardedAt == null;
 

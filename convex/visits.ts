@@ -17,11 +17,13 @@ import {
 import { locationObj, visitRejection, visitResult, visitType } from "./schema";
 
 // The salespeople's visits to clients and prospects (`requireVisits` says who
-// can do what with them). A visit has three moments, each its own on the
-// phone: arriving (they say who they're visiting and photograph the storefront),
-// leaving ("Terminar visita") and the report of how it went, filled in whenever suits.
-// The phone sends each as it happens, or later if it had no signal, so the
-// office sees who is where.
+// can do what with them). On the phone a visit is one flow: arriving (they say
+// who they're visiting, photograph the storefront and tap "Empezar visita"),
+// and then the report of how it went, whose last tap ("Terminar visita") is
+// when they left. The phone sends the arrival as it happens and the rest at
+// the end, or later if it had no signal, so the office sees who is where.
+// (Until it became one flow, leaving was a tap of its own and the report came
+// after it: the server takes them together or apart, in any order.)
 //
 // Phones keep what they couldn't send for as long as they have no signal: the
 // arguments of `record` and `report` can gain optional ones, never lose or
@@ -161,7 +163,7 @@ async function upsertVisit(
   };
 }
 
-/** They arrived, left ("Terminar visita"), missed the departure or discarded: the visit's clock moved on. */
+/** They arrived, left, missed the departure or discarded: the visit's clock moved on. */
 export const record = mutation({
   args: factsArgs,
   handler: async (ctx, args) => {

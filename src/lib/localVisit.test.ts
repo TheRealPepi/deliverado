@@ -3,7 +3,6 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { STALE_AFTER_MS } from "../../convex/lib/visits";
 import {
   arrival,
-  canArrive,
   discard,
   emptyReport,
   factsKey,
@@ -62,7 +61,8 @@ const REPORT: ReportDraft = {
   followUpOn: "2026-12-10",
 };
 const UPLOADS = { storefront: { photo: bytes("fachada") } };
-const reported = (v: LocalVisit, at = ARRIVED + 10 * MIN, report: Partial<ReportDraft> = {}) =>
+/** They tapped "Terminar visita" at the end of the report: the visit ended then. */
+const reported = (v: LocalVisit, at = LEFT, report: Partial<ReportDraft> = {}) =>
   saveReport(v, { ...REPORT, ...report }, UPLOADS, at);
 /** What the phone does once the server answered: remembers what it sent. */
 const sent = (v: LocalVisit): LocalVisit => ({
@@ -83,7 +83,7 @@ test("confirming the arrival starts a visit with its own id, its client and the 
     photos: { storefront: FACHADA },
   });
   expect(visit).not.toHaveProperty("clientId");
-  // Where they are is asked on leaving, not on arriving.
+  // Where they are is the report's first step, not the check-in's.
   expect(visit).not.toHaveProperty("location");
   expect(visit.id).toMatch(/^[0-9a-f-]{36}$/);
   expect(newLocalVisit("user1", ARRIVED, CHECK_IN).id).not.toBe(visit.id);
@@ -105,34 +105,34 @@ test("confirming the arrival starts a visit with its own id, its client and the 
   });
 });
 
-test("«Terminar visita» keeps the time once; where they are then goes up with the report", () => {
+test("where they are is theirs to take again until the visit ends, and goes up with the report", () => {
   const visit = arrived();
-  // Where they left from only means something with when.
-  expect(withLeftLocation(visit, THERE)).toBe(visit);
-
-  const left = leave(visit, LEFT);
-  expect(left.leftAt).toBe(LEFT);
-  expect(hasDeparted(left)).toBe(true);
-  // A second tap, or saying it was missed, changes nothing.
-  expect(leave(left, LEFT + MIN)).toBe(left);
-  expect(markMissed(left, LEFT + MIN)).toBe(left);
-
-  const located = withLeftLocation(left, THERE);
+  const located = withLeftLocation(visit, THERE);
   expect(located.leftLocation).toEqual(THERE);
-  // Theirs to take again until the report is saved, so the server isn't told
-  // before that: it keeps the first one it hears.
   expect(withLeftLocation(located, HERE).leftLocation).toEqual(HERE);
-  expect(visitFacts(located)).toEqual({ ...ARRIVAL, leftAt: LEFT });
-  const saved = reported(located, LEFT + MIN);
+  // The server isn't told before the report: it keeps the first one it hears.
+  expect(visitFacts(located)).toEqual(ARRIVAL);
+
+  const saved = reported(located);
   expect(visitFacts(saved)).toEqual({ ...ARRIVAL, leftAt: LEFT, leftLocation: THERE });
   expect(withLeftLocation(saved, HERE)).toBe(saved);
-  const discarded = discard(left, LEFT + MIN);
+  const discarded = discard(visit, LEFT);
   expect(withLeftLocation(discarded, THERE)).toBe(discarded);
-  // The phone's clock went back during the visit: it still didn't end before it started.
-  expect(leave(visit, ARRIVED - MIN).leftAt).toBe(ARRIVED);
+  // Nobody knows when they left: by now they are somewhere else.
+  const missed = markMissed(visit, LEFT);
+  expect(withLeftLocation(missed, THERE)).toBe(missed);
 });
 
-test("a departure nobody recorded has no time", () => {
+test("a visit ends once, and never before it started", () => {
+  const left = leave(arrived(), LEFT);
+  expect(left.leftAt).toBe(LEFT);
+  expect(hasDeparted(left)).toBe(true);
+  // Ending it again, or saying nobody knows when it did, changes nothing.
+  expect(leave(left, LEFT + MIN)).toBe(left);
+  expect(markMissed(left, LEFT + MIN)).toBe(left);
+  // The phone's clock went back during the visit.
+  expect(leave(arrived(), ARRIVED - MIN).leftAt).toBe(ARRIVED);
+
   const missed = markMissed(arrived(), LEFT);
   expect(missed.departureMissed).toBe(true);
   expect(missed.leftAt).toBeUndefined();
@@ -142,33 +142,46 @@ test("a departure nobody recorded has no time", () => {
   expect(visitFacts(missed)).not.toHaveProperty("leftAt");
 });
 
-test("the report is saved once, with its photos as bytes, and moves no time", () => {
+test("«Terminar visita» ends the visit and saves its report at once, with its photos as bytes", () => {
   const visit = arrived();
   const contact = { name: "Ana", role: "", whatsapp: "" };
   const typing = patchReport(visit, { contact, step: "contact" }, ARRIVED + MIN);
   expect(typing).toMatchObject({ contact, step: "contact", arrivedAt: ARRIVED });
-  // Typing isn't something to tell the server.
+  // Typing isn't something to tell the server, nor does it end the visit.
   expect(factsKey(typing)).toBe(factsKey(visit));
   expect(isWaiting(sent(typing))).toBe(false);
+  expect(hasDeparted(typing)).toBe(false);
 
   const saved = reported(typing);
   expect(saved).toMatchObject({
     contact: REPORT.contact,
     // The client is the check-in's: the report doesn't touch it.
     clientName: "HOTEL NUEVO",
-    reportSavedAt: ARRIVED + 10 * MIN,
     arrivedAt: ARRIVED,
+    // They left at that tap.
+    leftAt: LEFT,
+    reportSavedAt: LEFT,
   });
-  expect(saved.leftAt).toBeUndefined();
   // Bytes, not Blobs: on iPhone a Blob read back from storage can fail to upload.
   expect(saved.photos).toEqual({});
   expect(saved.uploads).toEqual(UPLOADS);
   expect(reportPending(saved)).toBe(true);
 
   // From then on it can't be edited, saved again or discarded.
-  expect(patchReport(saved, { nextStep: "Otro" }, LEFT)).toBe(saved);
-  expect(reported(saved, LEFT, { nextStep: "Otro" })).toBe(saved);
-  expect(discard(saved, LEFT)).toBe(saved);
+  expect(patchReport(saved, { nextStep: "Otro" }, LEFT + MIN)).toBe(saved);
+  expect(reported(saved, LEFT + MIN, { nextStep: "Otro" })).toBe(saved);
+  expect(discard(saved, LEFT + MIN)).toBe(saved);
+
+  // A visit they had already left, with a version of the app in which leaving
+  // was a tap of its own, keeps the time of that tap.
+  expect(reported(leave(visit, LEFT), LEFT + 30 * MIN)).toMatchObject({
+    leftAt: LEFT,
+    reportSavedAt: LEFT + 30 * MIN,
+  });
+  // Open for so long that the tap no longer says when they left: it has no time.
+  const late = reported(visit, ARRIVED + STALE_AFTER_MS + MIN);
+  expect(late).toMatchObject({ departureMissed: true, reportSavedAt: ARRIVED + STALE_AFTER_MS + MIN });
+  expect(late.leftAt).toBeUndefined();
 });
 
 test("discarding keeps the visit to tell the server, without its photos", () => {
@@ -188,20 +201,26 @@ test("discarding keeps the visit to tell the server, without its photos", () => 
   expect(factsPending(discarded)).toBe(true);
 });
 
-test("a visit is theirs to deal with until they left and reported, in either order", () => {
+test("a visit is theirs to deal with until its report is saved, and there is one at a time", () => {
   const visit = arrived();
   expect(isActive(visit)).toBe(true);
+  expect(isActive(patchReport(visit, { step: "result" }, ARRIVED + MIN))).toBe(true);
+  // Left with a version of the app in which leaving was a tap of its own: the report is still owed.
   expect(isActive(leave(visit, LEFT))).toBe(true);
-  expect(isActive(reported(visit))).toBe(true);
-  expect(isActive(leave(reported(visit), LEFT))).toBe(false);
-  expect(isActive(reported(leave(visit, LEFT), LEFT + MIN))).toBe(false);
-  expect(isActive(markMissed(reported(visit), LEFT))).toBe(false);
+  expect(isActive(reported(visit))).toBe(false);
+  expect(isActive(discard(visit, LEFT))).toBe(false);
 
-  // A new visit only once the report of the one before is saved.
-  expect(canArrive(undefined)).toBe(true);
-  expect(canArrive(visit)).toBe(false);
-  expect(canArrive(leave(visit, LEFT))).toBe(false);
-  expect(canArrive(reported(visit))).toBe(true);
+  const ELSEWHERE: CheckIn = { ...CHECK_IN, clientName: "OTRO HOTEL" };
+  const next = (visits: LocalVisit[]) => arrival(visits, "user1", LEFT + MIN, ELSEWHERE, "visit-2");
+  // Nothing on the phone: the visit starts.
+  expect(arrival([], "user1", ARRIVED, CHECK_IN, "visit-1")).toEqual(arrived());
+  // A visit that hasn't ended comes first: nothing is done.
+  expect(next([visit])).toBeNull();
+  expect(next([leave(visit, LEFT)])).toBeNull();
+  // One that is over, or discarded, is no longer in the way.
+  const second = newLocalVisit("user1", LEFT + MIN, ELSEWHERE, "visit-2");
+  expect(next([reported(visit)])).toEqual(second);
+  expect(next([discard(visit, ARRIVED + MIN)])).toEqual(second);
 });
 
 test("a visit open for too long can no longer say when they left", () => {
@@ -222,51 +241,38 @@ test("the server is told the clock whenever it moved since it last heard", () =>
   expect(syncWork(told)).toEqual({ facts: false, report: false, remove: false });
   expect(needsSync(told)).toBe(false);
 
-  // "Terminar visita" while the arrival was still going up: what was sent is the visit
-  // as it was then, so the departure is still to send.
-  const left = leave({ ...visit, sentFacts: factsKey(visit) }, LEFT);
-  expect(factsPending(left)).toBe(true);
-  expect(isWaiting(left)).toBe(true);
-  // Where they are then is the report's to tell.
-  const located = withLeftLocation(sent(left), THERE);
+  // Where they are is the report's to tell.
+  const located = withLeftLocation(told, THERE);
   expect(factsPending(located)).toBe(false);
-  const saved = reported(located, LEFT + MIN);
+  // "Terminar visita" while the arrival was still going up: what was sent is
+  // the visit as it was then, so the departure is still to send.
+  const saved = reported({ ...withLeftLocation(visit, THERE), sentFacts: factsKey(visit) });
   expect(factsPending(saved)).toBe(true);
+  expect(isWaiting(saved)).toBe(true);
   expect(factsPending(sent(saved))).toBe(false);
 });
 
 test("the phone lets go of a visit only once the server has all of it", () => {
-  const done = reported(withLeftLocation(leave(arrived(), LEFT), THERE), LEFT + MIN);
+  const done = reported(withLeftLocation(arrived(), THERE));
   expect(syncWork(done)).toEqual({ facts: true, report: true, remove: false });
   expect(needsSync(done)).toBe(true);
   expect(syncWork(sent(done))).toEqual({ facts: false, report: false, remove: true });
 
-  // Still there with the report saved: it is up, but "Terminar visita" is yet to come.
-  const inVisit = sent(reported(arrived()));
-  expect(syncWork(inVisit)).toEqual({ facts: false, report: false, remove: false });
-  expect(needsSync(inVisit)).toBe(false);
-
-  // Reported while there and left afterwards: there is nothing more to wait for.
-  expect(syncWork(sent(leave(reported(arrived()), LEFT))).remove).toBe(true);
-  expect(syncWork(sent(markMissed(reported(arrived()), LEFT))).remove).toBe(true);
+  // Still on it: the arrival is up, and the rest is yet to come.
+  expect(syncWork(sent(arrived())).remove).toBe(false);
+  // Discarded and told: there is nothing more to wait for.
   expect(syncWork(sent(discard(arrived(), LEFT))).remove).toBe(true);
 });
 
 test("a report the server rejected waits for a retry without holding back the clock", () => {
-  const rejected: LocalVisit = { ...sent(arrived()), ...reported(arrived()), error: "El monto no es válido." };
-  expect(syncWork({ ...rejected, sentFacts: factsKey(rejected) })).toEqual({
-    facts: false,
-    report: false,
-    remove: false,
-  });
-  expect(needsSync({ ...rejected, sentFacts: factsKey(rejected) })).toBe(false);
-
-  const left = leave({ ...rejected, sentFacts: factsKey(rejected) }, LEFT);
-  expect(syncWork(left)).toEqual({ facts: true, report: false, remove: false });
-  expect(needsSync(left)).toBe(true);
+  // The arrival went up; then the report was saved, and refused.
+  const rejected: LocalVisit = { ...reported(sent(arrived())), error: "El monto no es válido." };
+  expect(syncWork(rejected)).toEqual({ facts: true, report: false, remove: false });
+  expect(needsSync(rejected)).toBe(true);
   // Told the departure, it is kept until the report goes up too.
-  const told = { ...left, sentFacts: factsKey(left) };
-  expect(syncWork(told).remove).toBe(false);
+  const told = { ...rejected, sentFacts: factsKey(rejected) };
+  expect(syncWork(told)).toEqual({ facts: false, report: false, remove: false });
+  expect(needsSync(told)).toBe(false);
   expect(isWaiting(told)).toBe(true);
   // "Reintentar" clears the error.
   expect(syncWork({ ...told, error: undefined }).report).toBe(true);
@@ -275,10 +281,7 @@ test("a report the server rejected waits for a retry without holding back the cl
 test("the report goes up with the clock, the photos' ids and only its result's answers", () => {
   // The salesperson chose "pedido", typed an amount, then changed their mind.
   const leftovers = { orderAmount: "1,800.50", rejectionReason: "precio" as const };
-  const visit = leave(
-    reported(arrived({ clientId: "client1" as Id<"clients"> }), ARRIVED + 10 * MIN, leftovers),
-    LEFT,
-  );
+  const visit = reported(arrived({ clientId: "client1" as Id<"clients"> }), LEFT, leftovers);
   const uploaded: LocalVisit = {
     ...visit,
     error: "x",
@@ -291,7 +294,7 @@ test("the report goes up with the clock, the photos' ids and only its result's a
     clientRequestId: "visit-1",
     arrivedAt: ARRIVED,
     leftAt: LEFT,
-    reportedAt: ARRIVED + 10 * MIN,
+    reportedAt: LEFT,
     clientId: "client1",
     clientName: "HOTEL NUEVO",
     type: "prospecto",
@@ -323,40 +326,16 @@ test("the report goes up with the clock, the photos' ids and only its result's a
   expect(withoutUploads(undefined)).toBeUndefined();
 });
 
-test("arriving somewhere else says they left the place before, and waits for a report still owed", () => {
-  const ELSEWHERE: CheckIn = { ...CHECK_IN, clientName: "OTRO HOTEL" };
-  const next = (visits: LocalVisit[]) => arrival(visits, "user1", LEFT, ELSEWHERE, "visit-2");
-  const second = newLocalVisit("user1", LEFT, ELSEWHERE, "visit-2");
-
-  // Nothing on the phone: the visit starts.
-  expect(arrival([], "user1", ARRIVED, CHECK_IN, "visit-1")).toEqual([arrived()]);
-
-  // A visit without its report comes first, whether or not they left it: nothing is done.
-  expect(next([arrived()])).toBeNull();
-  expect(next([leave(arrived(), LEFT)])).toBeNull();
-
-  // Reported while still there, and never tapped "Terminar visita": both are
-  // saved together, the first one as left nobody knows when.
-  const both = next([reported(arrived())])!;
-  expect(both).toEqual([markMissed(reported(arrived()), LEFT), second]);
-  expect(both[0].departureMissed).toBe(true);
-  expect(both[0].leftAt).toBeUndefined();
-
-  // A visit that is over, or discarded, is left as it is.
-  expect(next([leave(reported(arrived()), LEFT)])).toEqual([second]);
-  expect(next([discard(arrived(), ARRIVED + MIN)])).toEqual([second]);
-});
-
 test("the report of a visit is all of it that isn't the visit's own", () => {
   const draft: ReportDraft = { ...REPORT, result: "no_interesado", rejectionReason: "precio" };
-  // As the wizard has it: left, the report filled in and not saved yet.
-  const filled = leave(patchReport(arrived(), draft, ARRIVED + MIN), LEFT);
+  // As the wizard has it: the report filled in and not saved yet.
+  const filled = withLeftLocation(patchReport(arrived(), draft, ARRIVED + MIN), THERE);
   expect(reportOf(filled)).toEqual(draft);
 
   // Nothing of the clock, the client or the upload gets into it.
   const client = "client1" as Id<"clients">;
   const everything: LocalVisit = {
-    ...reported(withLeftLocation(leave(arrived({ clientId: client }), LEFT), THERE), LEFT + MIN),
+    ...reported(withLeftLocation(arrived({ clientId: client }), THERE)),
     location: HERE,
     sentFacts: "x",
     reportSent: true,

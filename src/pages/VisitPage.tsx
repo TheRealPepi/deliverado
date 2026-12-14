@@ -145,17 +145,18 @@ export function VisitPage({ home }: { home: string }) {
         </section>
 
         {/*
-          Where the phone was after "Terminar visita", which the report starts
-          with and brings. A visit from before the check-in took the storefront
-          photo has where it arrived instead, and the other one next to it: far
-          from the arrival, they tapped "Terminar visita" late.
+          Where the phone was during the visit, which the report starts with
+          and brings (`leftLocation`: until the visit became one flow it was
+          taken after leaving). A visit from before the check-in took the
+          storefront photo has where it arrived instead, and the other one next
+          to it: far from the arrival, they ended the visit late.
         */}
         <section className={`card ${base.section}`}>
-          <h2 className={base.sectionTitle}>{arrival ? "Ubicación al llegar" : "Ubicación al salir"}</h2>
+          <h2 className={base.sectionTitle}>{arrival ? "Ubicación al llegar" : "Ubicación"}</h2>
           {arrival ? (
             <LocationMap point={arrival} title="Mapa de la ubicación de la visita" />
           ) : leftLocation ? (
-            <LocationMap point={leftLocation} title="Mapa de la ubicación al salir de la visita" />
+            <LocationMap point={leftLocation} title="Mapa de la ubicación de la visita" />
           ) : (
             <p className={base.empty}>
               {reported || discarded

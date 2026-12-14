@@ -5,7 +5,7 @@ import type { FieldWork } from "./me";
 
 /** What a wizard leaves on its way back to the home screen: what was just saved, and whose. */
 export type DoneState = {
-  done: "delivery" | "arrival" | "report";
+  done: "delivery" | "visit";
   /** The client's name. */
   name: string;
   /** Saved on the phone only: there was no signal. */
@@ -22,12 +22,10 @@ export function doneToast(state: DoneState | null | undefined): Toast | null {
       return state.queued
         ? { text: "Guardada en el teléfono · se subirá cuando haya señal", long: true }
         : { text: `Entrega guardada · ${state.name}` };
-    case "arrival":
-      return { text: `Llegada guardada · ${state.name}` };
-    case "report":
+    case "visit":
       return state.queued
-        ? { text: "Reporte guardado en el teléfono · se subirá cuando haya señal", long: true }
-        : { text: `Reporte guardado · ${state.name}` };
+        ? { text: "Visita guardada en el teléfono · se subirá cuando haya señal", long: true }
+        : { text: `Visita guardada · ${state.name}` };
   }
 }
 

@@ -8,7 +8,7 @@ import { RouteCard } from "../../components/RouteCard";
 import { CenteredSpinner } from "../../components/Spinner";
 import { VisitOutcomeBadge } from "../../components/VisitResultBadge";
 import { formatShort, formatTime, isoDate } from "../../lib/dates";
-import { canArrive, hasDeparted, visitIsStale, type LocalVisit } from "../../lib/localVisit";
+import { hasDeparted, visitIsStale, type LocalVisit } from "../../lib/localVisit";
 import type { Me } from "../../lib/me";
 import type { MyRoute } from "../../lib/routes";
 import { useCachedQuery } from "../../lib/useCachedQuery";
@@ -24,21 +24,19 @@ import { useVisitsOutbox } from "../../lib/VisitsOutboxProvider";
 import own from "./VisitHome.module.css";
 
 // The visits' share of the phone app's home screen (`FieldHomePage`), for who
-// visits: "Nueva visita" to check in on arriving, the visit they're on with
-// its "Terminar visita", and the visits before it. Each part reads the visits
-// on the phone itself.
+// visits: "Nueva visita" to check in on arriving, the visit they're on if they
+// left its report halfway, and the visits before it. Each part reads the
+// visits on the phone itself.
 
 /** The time of something of today, the date of anything older. */
 const when = (ms: number, now: number) =>
   isoDate(ms) === isoDate(now) ? formatTime(ms) : formatShort(ms);
 
 /**
- * The visit they're on, with one thing to do: "Terminar visita", which ends
- * it and opens its report. If they then closed the report halfway, what is
- * left is to go back to it. Nothing while they're on none.
+ * The visit they're on, for when they closed its report before "Terminar
+ * visita": to go back to it, or to cancel it. Nothing while they're on none.
  */
 export function ActiveVisitCard() {
-  const navigate = useNavigate();
   const outbox = useVisitsOutbox()!;
   const { active, refresh } = outbox;
   const now = useNow(30_000);
@@ -51,60 +49,36 @@ export function ActiveVisitCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /**
-   * One tap: what goes wrong with it is said under the button, never
-   * swallowed. Resolves to whether it went through.
-   */
-  async function run(action: () => Promise<void>): Promise<boolean> {
+  // What goes wrong with the tap is said under the button, never swallowed.
+  async function cancel(visit: LocalVisit) {
+    if (!confirm("¿Cancelar esta visita? La oficina la verá como cancelada.")) return;
     setBusy(true);
     setError(null);
     try {
-      await action();
-      return true;
+      await outbox.discard(visit.id);
     } catch (e) {
       setError((e as Error).message);
-      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  /**
-   * "Terminar visita": they left at this tap, and what is left is the report,
-   * which opens right away. However long that takes, the visit ended here.
-   */
-  async function finish(visit: LocalVisit) {
-    const ended = await run(() =>
-      // Open for so long that this tap no longer says when they left.
-      visitIsStale(visit, Date.now()) ? outbox.markMissed(visit.id) : outbox.leave(visit.id),
-    );
-    if (ended && visit.reportSavedAt === undefined) navigate("/visita");
-  }
-
-  function cancel(visit: LocalVisit) {
-    if (!confirm("¿Cancelar esta visita? La oficina la verá como cancelada.")) return;
-    void run(() => outbox.discard(visit.id));
-  }
-
   if (!active) return null;
   const visit = active;
 
+  // Only a visit ended with a version of the app in which leaving was a tap
+  // of its own, apart from the report: what is left of it is the report.
   const departed = hasDeparted(visit);
-  const reported = visit.reportSavedAt !== undefined;
   const stale = visitIsStale(visit, now);
-  // Something of the report is already there (the storefront photo is the check-in's).
-  const started = Boolean(visit.leftLocation || visit.contact.name || visit.result);
   // Only missing in a visit from before the check-in asked who it was with.
   const client = visit.clientName || "Visita";
 
-  let eyebrow = "Visita en curso";
   let sub: string;
   let note: string | null = null;
   if (!departed) {
     sub = `Llegaste ${when(visit.arrivedAt, now)}${stale ? "" : ` · hace ${formatDuration(now - visit.arrivedAt)}`}`;
     if (stale) note = "Lleva más de 12 horas abierta: se guardará sin hora de salida.";
   } else {
-    eyebrow = "Falta el reporte";
     sub =
       visit.leftAt !== undefined
         ? `Saliste ${when(visit.leftAt, now)} · duró ${formatDuration(visit.leftAt - visit.arrivedAt)}`
@@ -114,7 +88,7 @@ export function ActiveVisitCard() {
   return (
     <section className={`card ${own.visit} ${departed ? own.visitPending : ""}`}>
       <div>
-        <span className={own.eyebrow}>{eyebrow}</span>
+        <span className={own.eyebrow}>{departed ? "Falta el reporte" : "Visita en curso"}</span>
         <strong className={own.title}>{client}</strong>
         <span className={own.sub}>{sub}</span>
         {note && <span className={own.sub}>{note}</span>}
@@ -127,30 +101,16 @@ export function ActiveVisitCard() {
       )}
 
       <div className={own.actions}>
-        {departed ? (
-          <Link to="/visita" className="btn btn-primary btn-lg">
-            {started ? "Continuar reporte" : "Llenar reporte"}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={() => void finish(visit)}
-            disabled={busy}
-          >
-            Terminar visita
-          </button>
-        )}
+        <Link to="/visita" className="btn btn-primary btn-lg">
+          {departed ? "Llenar reporte" : "Continuar visita"}
+        </Link>
       </div>
 
-      {/* Once the report is saved the visit happened and was told: it can't be cancelled. */}
-      {!reported && (
-        <div className={own.minor}>
-          <button type="button" onClick={() => cancel(visit)} disabled={busy}>
-            Cancelar visita
-          </button>
-        </div>
-      )}
+      <div className={own.minor}>
+        <button type="button" onClick={() => void cancel(visit)} disabled={busy}>
+          Cancelar visita
+        </button>
+      </div>
     </section>
   );
 }
@@ -177,11 +137,7 @@ export function VisitRouteCard({ route, named }: { route: MyRoute; named?: boole
       named={named}
       waiting={onPhone}
       // One visit at a time, as with "Nueva visita".
-      blocked={
-        outbox.loaded && !canArrive(active)
-          ? "Termina la visita en curso y su reporte para registrar otra."
-          : undefined
-      }
+      blocked={active ? "Termina la visita en curso para registrar otra." : undefined}
       onRegister={(stop) =>
         navigate("/visita/nueva", {
           state: { client: { clientId: stop.clientId, clientName: stop.clientName } },
@@ -283,7 +239,7 @@ export function MyVisits({ me }: { me: Me }) {
 /** Not before the phone's visits were read, nor while they're on one: one visit at a time. */
 export function NewVisitButton() {
   const outbox = useVisitsOutbox()!;
-  if (!outbox.loaded || !canArrive(outbox.active)) return null;
+  if (!outbox.loaded || outbox.active) return null;
   return (
     <Link to="/visita/nueva" className={styles.fab}>
       <PlusIcon size={24} strokeWidth={2.5} />

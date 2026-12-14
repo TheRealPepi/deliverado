@@ -6,8 +6,6 @@ import { ClientCombobox } from "../../components/ClientCombobox";
 import { PhotoCapture } from "../../components/PhotoCapture";
 import { FullScreenSpinner } from "../../components/Spinner";
 import { WizardFrame } from "../../components/WizardFrame";
-import type { DoneState } from "../../lib/fieldHome";
-import { canArrive } from "../../lib/localVisit";
 import { useOnline } from "../../lib/useOnline";
 import { withPendingProspects, type VisitClientList } from "../../lib/useVisitClientList";
 import { visitTypeFor } from "../../lib/visit";
@@ -24,8 +22,9 @@ import styles from "./steps.module.css";
 
 /**
  * "Nueva visita": the check-in on arriving. Who they're visiting, the photo
- * of the storefront, and "Empezar visita", which is when the visit starts.
- * Nothing is saved before that: closing it leaves no trace.
+ * of the storefront, and "Empezar visita", which is when the visit starts and
+ * which goes straight on to its report (`VisitWizard`): the two are one flow.
+ * Nothing is saved before that tap: closing it leaves no trace.
  */
 export function CheckInWizard({ clients }: { clients: VisitClientList | undefined }) {
   const navigate = useNavigate();
@@ -60,7 +59,7 @@ export function CheckInWizard({ clients }: { clients: VisitClientList | undefine
 
   if (!outbox.loaded) return <FullScreenSpinner />;
   // There is a visit to finish first. Not while confirming: by then the new one is the active one.
-  if (!busy && !canArrive(active)) return <Navigate to="/" replace />;
+  if (!busy && active) return <Navigate to="/" replace />;
 
   const stepIndex = CHECK_IN_STEPS.findIndex((s) => s.key === stepKey);
   const step = CHECK_IN_STEPS[stepIndex];
@@ -88,10 +87,8 @@ export function CheckInWizard({ clients }: { clients: VisitClientList | undefine
       setBusy(false);
       return;
     }
-    navigate("/", {
-      replace: true,
-      state: started ? ({ done: "arrival", name: draft.clientName } satisfies DoneState) : null,
-    });
+    // On to the report; or home, where the visit to finish first is.
+    navigate(started ? "/visita" : "/", { replace: true });
   }
 
   // Never silently disabled: a tap with something missing says what.

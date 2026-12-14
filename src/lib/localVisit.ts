@@ -1,4 +1,4 @@
-import { createStore, promisifyRequest, setMany, values, type UseStore } from "idb-keyval";
+import { createStore, promisifyRequest, set, values, type UseStore } from "idb-keyval";
 import type { FunctionArgs } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -10,11 +10,12 @@ import type { VisitStepKey } from "./visitSteps";
 
 /**
  * A visit as the phone holds it, from the arrival until the server has all of
- * it. Its three moments are independent: arriving (who they're visiting and
- * the photo of the storefront, confirmed in the check-in), leaving ("Terminar
- * visita") and the report of how it went, which that tap opens, which starts
- * with where they are and which never moves the times. (The record itself
- * would take the report before the departure too.)
+ * it. It is one flow with two taps that count: "Empezar visita" at the end of
+ * the check-in (who they're visiting and the photo of the storefront), which
+ * is when they arrived and which opens the report, and "Terminar visita" at
+ * the end of the report (where they are, who they saw and how it went), which
+ * is when they left. In between the visit is going on, and is theirs to go
+ * back to from the home screen.
  *
  * It is the only place the phone keeps a visit: every tap is one write to this
  * record, and what still has to go to the server is worked out from it
@@ -36,18 +37,19 @@ export type LocalVisit = ReportDraft & {
   clientName: string;
   /** Missing when the phone didn't know the client on arriving: the server sets it then. */
   type?: VisitType;
-  /** When they tapped "Terminar visita". */
+  /** When they tapped "Terminar visita", which saves the report too. */
   leftAt?: number;
   /**
-   * Where the phone was after that tap: the first thing its report asks for,
-   * and theirs to take again until the report is saved.
+   * Where the phone was during the visit: the first thing the report asks
+   * for, and theirs to take again until the visit ends. Named from when it
+   * was taken after leaving.
    */
   leftLocation?: LatLng;
-  /** They left without tapping "Terminar visita": nobody knows when. Never with `leftAt`. */
+  /** The visit was open for too long to say when they left. Never with `leftAt`. */
   departureMissed?: true;
   discardedAt?: number;
 
-  /** When they tapped "Guardar reporte". From then on the report can't be edited. */
+  /** When the report was saved, with "Terminar visita". From then on it can't be edited. */
   reportSavedAt?: number;
   /** The report's photos as they'll be uploaded, from `reportSavedAt` until they're up. */
   uploads?: { storefront: OutboxPhoto; card?: OutboxPhoto };
@@ -90,7 +92,7 @@ export const emptyReport = (): ReportDraft => ({
 // ───── What the salesperson's taps do to a visit ─────
 //
 // Each returns the visit as it should be saved, or the same one when the tap
-// no longer applies (a second "Terminar visita", a discard after the report…).
+// no longer applies (a second "Terminar visita", a discard after it…).
 
 /**
  * What the check-in settles before the visit exists: who they're visiting and
@@ -119,22 +121,23 @@ export const newLocalVisit = (
 
 export const hasDeparted = (v: LocalVisit) => v.leftAt !== undefined || v.departureMissed === true;
 
-/** "Terminar visita". */
+/** They left: the visit has its time of departure. */
 export function leave(v: LocalVisit, now: number): LocalVisit {
   if (hasDeparted(v) || v.discardedAt !== undefined) return v;
   return { ...v, leftAt: Math.max(now, v.arrivedAt), updatedAt: now };
 }
 
 /**
- * Where they are after "Terminar visita", as the report's first step takes it.
- * Only means something with when they left, and only until the report is saved.
+ * Where they are during the visit, as the report's first step takes it. Only
+ * until the report is saved, and not of a visit nobody knows when they left:
+ * by then they are somewhere else.
  */
 export function withLeftLocation(v: LocalVisit, location: LatLng): LocalVisit {
-  if (v.leftAt === undefined || v.reportSavedAt !== undefined || v.discardedAt !== undefined) return v;
+  if (v.departureMissed || v.reportSavedAt !== undefined || v.discardedAt !== undefined) return v;
   return { ...v, leftLocation: location };
 }
 
-/** They left without tapping "Terminar visita". */
+/** They left, and nobody knows when. */
 export function markMissed(v: LocalVisit, now: number): LocalVisit {
   if (hasDeparted(v) || v.discardedAt !== undefined) return v;
   return { ...v, departureMissed: true, updatedAt: now };
@@ -151,9 +154,10 @@ export function patchReport(v: LocalVisit, changes: Partial<ReportDraft>, now: n
 }
 
 /**
- * "Guardar reporte", for a report the wizard already checked
- * (`visitStepProblem("finish", …)`). `uploads` are its photos as bytes: on
- * iPhone a Blob read back from storage can fail to upload.
+ * "Terminar visita", for a report the wizard already checked
+ * (`visitStepProblem("finish", …)`): the visit ends at this tap and its report
+ * is saved with it. `uploads` are the report's photos as bytes: on iPhone a
+ * Blob read back from storage can fail to upload.
  */
 export function saveReport(
   v: LocalVisit,
@@ -162,8 +166,12 @@ export function saveReport(
   now: number,
 ): LocalVisit {
   if (v.reportSavedAt !== undefined || v.discardedAt !== undefined) return v;
+  // Open for so long that this tap no longer says when they left. (And a visit
+  // that had already ended, with a version of the app in which leaving was a
+  // tap of its own, keeps the time of that tap.)
+  const ended = visitIsStale(v, now) ? markMissed(v, now) : leave(v, now);
   return {
-    ...v,
+    ...ended,
     ...report,
     photos: {},
     uploads,
@@ -204,23 +212,15 @@ export function reportOf(visit: LocalVisit): ReportDraft {
 // ───── Where a visit stands ─────
 
 /**
- * The visit the salesperson still has something to do with: tap "Terminar visita", or
- * fill in its report. There is at most one.
+ * The visit the salesperson still has something to do with: fill in its report
+ * and tap "Terminar visita". There is at most one.
  */
 export const isActive = (v: LocalVisit) =>
-  v.discardedAt === undefined && !(v.reportSavedAt !== undefined && hasDeparted(v));
+  v.discardedAt === undefined && v.reportSavedAt === undefined;
 
 /**
- * Whether a new visit can start: the one before must have its report (or be
- * discarded). If they never tapped "Terminar visita" there, arriving elsewhere says they left.
- */
-export const canArrive = (active: LocalVisit | undefined) =>
-  active === undefined || active.reportSavedAt !== undefined;
-
-/**
- * "Empezar visita", given the visits on the phone: the ones to save together,
- * or null if there is a visit to finish first (nothing is done then). Arriving
- * here says they left the place before, whenever that was.
+ * "Empezar visita", given the visits on the phone: the visit that starts, or
+ * null if there is one to finish first (nothing is done then).
  */
 export function arrival(
   visits: LocalVisit[],
@@ -228,14 +228,11 @@ export function arrival(
   now: number,
   checkIn: CheckIn,
   id?: string,
-): LocalVisit[] | null {
-  const current = visits.find(isActive);
-  if (!canArrive(current)) return null;
-  const visit = newLocalVisit(userId, now, checkIn, id);
-  return current ? [markMissed(current, now), visit] : [visit];
+): LocalVisit | null {
+  return visits.some(isActive) ? null : newLocalVisit(userId, now, checkIn, id);
 }
 
-/** Open for so long that "Terminar visita" would no longer say when they left. */
+/** Open for so long that "Terminar visita" no longer says when they left. */
 export const visitIsStale = (v: LocalVisit, now: number) =>
   !hasDeparted(v) && v.discardedAt === undefined && now - v.arrivedAt > STALE_AFTER_MS;
 
@@ -336,12 +333,9 @@ export async function listLocalVisits(userId: string): Promise<LocalVisit[]> {
   return all.filter((v) => v.userId === userId).sort((a, b) => a.arrivedAt - b.arrivedAt);
 }
 
-/** Saves these visits together: all of them or none. */
-export async function putLocalVisits(visits: LocalVisit[]): Promise<void> {
-  await setMany(
-    visits.map((v) => [v.id, v] as [string, LocalVisit]),
-    visitStore(),
-  );
+/** Saves a visit that isn't on the phone yet. */
+export async function putLocalVisit(visit: LocalVisit): Promise<void> {
+  await set(visit.id, visit, visitStore());
 }
 
 /**
