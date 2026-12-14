@@ -15,7 +15,7 @@ const CONTEXT = { phoneCountryCode: "52", visitDay: "2026-12-07" };
 /** A report with every step answered but where they are, which is the visit's. */
 const complete = (changes: Partial<ReportDraft> = {}): ReportDraft => ({
   ...emptyReport(),
-  photos: { storefront: new Blob(["fachada"]) },
+  photos: { storefront: new Blob(["fachada"]), card: new Blob(["tarjeta"]) },
   contact: { name: "Ana López", role: "Compras", whatsapp: "987 123 4567" },
   result: "cotizacion",
   nextStep: "Enviar cotización",
@@ -101,9 +101,16 @@ test("each step asks for its own data", () => {
   expect(valid("location", { ...complete(), leftLocation: HERE })).toBe(true);
 
   expect(valid("storefront", complete({ photos: {} }))).toBe(false);
-  // The business card is optional.
   expect(valid("storefront", complete())).toBe(true);
   expect(valid("contact", complete())).toBe(true);
+  // The business card is asked for, unless the person picked is saved with theirs.
+  const noCard = complete({ photos: { storefront: FACHADA } });
+  expect(visitStepProblem("contact", noCard, CONTEXT)).toContain("tarjeta");
+  expect(visitStepProblem("contact", noCard, { ...CONTEXT, cardOnFile: true })).toBeNull();
+  // Who it is comes before their card.
+  expect(visitStepProblem("contact", { ...noCard, contact: { name: "", role: "", whatsapp: "" } }, CONTEXT)).toContain(
+    "nombre de la persona",
+  );
 
   expect(valid("contact", complete({ contact: { name: "Ana", role: "", whatsapp: "9871234567" } }))).toBe(false);
   expect(valid("contact", complete({ contact: { name: "Ana", role: "Dueña", whatsapp: "123" } }))).toBe(false);

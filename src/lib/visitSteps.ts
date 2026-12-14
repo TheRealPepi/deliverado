@@ -119,6 +119,8 @@ export type VisitContext = {
   visitDay: string;
   /** The report asks for the storefront photo too (see `visitSteps`). */
   askStorefront?: boolean;
+  /** The person picked is saved with their business card: no photo of it is owed. */
+  cardOnFile?: boolean;
 };
 
 /** What a step still needs, as a message for the salesperson, or null. */
@@ -133,7 +135,10 @@ export function visitStepProblem(
     case "storefront":
       return d.photos.storefront ? null : "Toma la foto de la fachada o del letrero.";
     case "contact":
-      return contactProblem(d.contact, context.phoneCountryCode);
+      return (
+        contactProblem(d.contact, context.phoneCountryCode) ??
+        (d.photos.card || context.cardOnFile ? null : "Toma la foto de la tarjeta de presentación.")
+      );
     case "result":
       return resultProblem({
         result: d.result,

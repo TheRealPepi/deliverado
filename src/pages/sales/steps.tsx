@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { MAX_CONTACT_NAME, MAX_CONTACT_ROLE, MAX_NEXT_STEP, needsFollowUp } from "../../../convex/lib/visits";
+import { MAX_NEXT_STEP, needsFollowUp } from "../../../convex/lib/visits";
+import { Chips } from "../../components/Chips";
 import { ColorChoices } from "../../components/ColorChoices";
+import { ContactPicker } from "../../components/ContactPicker";
 import { PinIcon } from "../../components/Icons";
 import { PhotoCapture } from "../../components/PhotoCapture";
 import { Spinner } from "../../components/Spinner";
@@ -11,8 +13,8 @@ import { formatIsoLong, formatTime, isoDate, shiftDays } from "../../lib/dates";
 import type { LatLng } from "../../lib/draft";
 import { getPosition } from "../../lib/geolocation";
 import type { LocalVisit, ReportDraft } from "../../lib/localVisit";
+import type { PickedPerson, SavedContact } from "../../lib/contacts";
 import {
-  CONTACT_ROLES,
   FOLLOW_UP_IN,
   formatAmount,
   NEXT_STEPS,
@@ -27,39 +29,6 @@ import {
 } from "../../lib/visit";
 import type { CheckInDraft, CheckInStepKey, VisitStepKey } from "../../lib/visitSteps";
 import styles from "./steps.module.css";
-
-type Option<T extends string> = { value: T; label: string };
-
-/** One answer out of a few short ones, all on screen. */
-function Chips<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  /** What is being asked, for screen readers. */
-  label: string;
-  options: readonly Option<T>[];
-  value: T | undefined;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className={styles.chips} role="radiogroup" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          className={styles.chip}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------- Llegada
 
@@ -150,81 +119,35 @@ export function LocationStep({
 
 // ---------------------------------------------------------------- Contacto
 
-const OTHER_ROLE = "Otro";
-const ROLE_OPTIONS = [...CONTACT_ROLES, OTHER_ROLE].map((value) => ({ value, label: value }));
-
+/**
+ * Who they spoke with: one of the client's saved people (`saved`), or someone
+ * new. `value.contactId` is which saved person it is, when it is one.
+ */
 export function ContactStep({
+  saved,
   value,
   card,
+  cardOnFile,
   onChange,
   onCard,
 }: {
-  value: ReportDraft["contact"];
+  saved: SavedContact[];
+  value: PickedPerson;
   card: Blob | undefined;
-  onChange: (contact: ReportDraft["contact"]) => void;
+  /** The person picked is saved with their card: another photo is theirs to offer. */
+  cardOnFile: boolean;
+  onChange: (person: PickedPerson) => void;
   onCard: (photo: Blob | undefined) => void;
 }) {
-  // A job that isn't one of the buttons is typed.
-  const [typing, setTyping] = useState(
-    () => value.role !== "" && !CONTACT_ROLES.includes(value.role),
-  );
   return (
-    <div className={styles.fields}>
-      <label className={styles.field}>
-        <span className="label">Nombre</span>
-        <input
-          className="input"
-          value={value.name}
-          onChange={(e) => onChange({ ...value, name: e.target.value })}
-          maxLength={MAX_CONTACT_NAME}
-          autoComplete="off"
-          autoCapitalize="words"
-          enterKeyHint="done"
-        />
-      </label>
+    <div className={shared.fields}>
+      <ContactPicker saved={saved} value={value} onChange={onChange} />
 
-      <div className={styles.field}>
-        <span className="label">Puesto</span>
-        <Chips
-          label="Puesto"
-          options={ROLE_OPTIONS}
-          value={typing ? OTHER_ROLE : value.role || undefined}
-          onChange={(role) => {
-            setTyping(role === OTHER_ROLE);
-            onChange({ ...value, role: role === OTHER_ROLE ? "" : role });
-          }}
-        />
-        {typing && (
-          <input
-            className="input"
-            placeholder="Escribe el puesto"
-            aria-label="Puesto"
-            value={value.role}
-            onChange={(e) => onChange({ ...value, role: e.target.value })}
-            maxLength={MAX_CONTACT_ROLE}
-            autoComplete="off"
-            enterKeyHint="done"
-            autoFocus
-          />
+      <div className={shared.field}>
+        <span className="label">Tarjeta de presentación{cardOnFile ? " (opcional)" : ""}</span>
+        {cardOnFile && !card && (
+          <span className={shared.muted}>Ya tenemos su tarjeta. Toma otra solo si cambió.</span>
         )}
-      </div>
-
-      <label className={styles.field}>
-        <span className="label">WhatsApp</span>
-        <input
-          className="input"
-          type="tel"
-          inputMode="tel"
-          placeholder="987 123 4567"
-          value={value.whatsapp}
-          onChange={(e) => onChange({ ...value, whatsapp: e.target.value })}
-          autoComplete="off"
-          enterKeyHint="done"
-        />
-      </label>
-
-      <div className={styles.field}>
-        <span className="label">Tarjeta de presentación (opcional)</span>
         <PhotoCapture
           compact
           kind="document"
@@ -266,7 +189,7 @@ export function ResultStep({
   onChange: (changes: Partial<ResultValue>) => void;
 }) {
   return (
-    <div className={styles.fields}>
+    <div className={shared.fields}>
       <ColorChoices
         label="Resultado de la visita"
         options={RESULT_OPTIONS}
@@ -275,7 +198,7 @@ export function ResultStep({
       />
 
       {value.result === "pedido" && (
-        <label className={styles.field}>
+        <label className={shared.field}>
           <span className="label">Monto del pedido</span>
           <input
             className={`input ${shared.bigInput}`}
@@ -291,7 +214,7 @@ export function ResultStep({
       )}
 
       {value.result === "no_interesado" && (
-        <div className={styles.field}>
+        <div className={shared.field}>
           <span className="label">¿Por qué no le interesó?</span>
           <Chips
             label="Motivo"
@@ -324,8 +247,8 @@ export function NextStep({
   const today = isoDate();
   const days = FOLLOW_UP_IN.map((o) => ({ value: shiftDays(today, o.days), label: o.label }));
   return (
-    <div className={styles.fields}>
-      <div className={styles.field}>
+    <div className={shared.fields}>
+      <div className={shared.field}>
         <span className="label">¿Qué sigue?</span>
         <Chips
           label="Próximo paso"
@@ -345,7 +268,7 @@ export function NextStep({
         />
       </div>
 
-      <div className={styles.field}>
+      <div className={shared.field}>
         <span className="label">¿Cuándo?</span>
         <Chips
           label="Fecha de seguimiento"

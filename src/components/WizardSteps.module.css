@@ -3,6 +3,21 @@
   gap: 12px;
 }
 
+/* A step that asks for several things, each under its label. */
+.fields {
+  display: grid;
+  gap: 20px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field :global(.label) {
+  margin-bottom: 0;
+}
+
 .bigInput {
   height: 58px;
   font-size: 22px;

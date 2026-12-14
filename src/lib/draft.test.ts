@@ -75,6 +75,8 @@ test("only what the driver entered makes a draft worth resuming", () => {
   expect(draftHasContent({ ...emptyDraft(), invoices: [{ number: "", photo: blob("f") }] })).toBe(true);
   expect(draftHasContent({ ...emptyDraft(), photos: { goods: [blob("m")] } })).toBe(true);
   expect(draftHasContent({ ...emptyDraft(), clientNotes: "Faltó una caja" })).toBe(true);
+  expect(draftHasContent({ ...emptyDraft(), receiver: { name: "", role: "", whatsapp: "" } })).toBe(false);
+  expect(draftHasContent({ ...emptyDraft(), receiver: { name: "Pedro", role: "", whatsapp: "" } })).toBe(true);
 });
 
 const finished = (): Draft => ({
@@ -117,6 +119,12 @@ test("the driver's own position is sent only when they confirmed the saved locat
 
   const moved = await outboxItemFromDraft({ ...finished(), locationSource: "modificada" }, "user1");
   expect(moved.driverPosition).toBeUndefined();
+});
+
+test("who received goes up as the driver said, and a draft from before it was asked sends nobody", async () => {
+  const picked = { contactId: "contact1", name: "Ana López", role: "Compras", whatsapp: "+529871234567" };
+  expect((await outboxItemFromDraft({ ...finished(), receiver: picked }, "user1")).receiver).toEqual(picked);
+  expect(await outboxItemFromDraft(finished(), "user1")).not.toHaveProperty("receiver");
 });
 
 test("a delivery waiting to upload since before several photos of the goods keeps its photo", () => {

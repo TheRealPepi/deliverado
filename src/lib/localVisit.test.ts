@@ -309,6 +309,13 @@ test("the report goes up with the clock, the photos' ids and only its result's a
   });
   const noCard = { ...uploaded, uploads: { storefront: uploaded.uploads!.storefront } };
   expect(visitReportArgs(noCard)).not.toHaveProperty("cardPhotoId");
+  // Someone picked from the client's saved people goes with who they are
+  // there; someone typed goes as before the list existed.
+  expect(visitReportArgs(uploaded)).not.toHaveProperty("contactId");
+  expect(visitReportArgs({ ...uploaded, contactId: "contact1" })).toMatchObject({
+    contactId: "contact1",
+    contact: { name: "Ana López", role: "Compras", whatsapp: "987 123 4567" },
+  });
 
   expect(visitReportArgs({ ...uploaded, result: "pedido" })).toMatchObject({ orderAmount: 1800.5 });
   const no = visitReportArgs({ ...uploaded, result: "no_interesado" });

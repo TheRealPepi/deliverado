@@ -1,6 +1,7 @@
 import { createStore, del, get, set, values, type UseStore } from "idb-keyval";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cleanInvoice } from "../../convex/lib/text";
+import { hasPerson, type PickedPerson } from "./contacts";
 import type { Draft, LatLng } from "./draft";
 import type { LocationSource, Payment } from "./payment";
 import type { DeliveryStatus } from "./status";
@@ -42,6 +43,8 @@ export type OutboxItem = {
   goods?: OutboxPhoto[];
   /** `goods` and `invoice` only on those older items. */
   photos: { receiver: StoredPhoto; goods?: StoredPhoto; invoice?: StoredPhoto };
+  /** Who received, as the driver typed or picked them. Missing on items saved before it was asked. */
+  receiver?: PickedPerson;
   /** Photos in `photos` already uploaded, so a retry only uploads the missing ones. */
   photoIds: Partial<Record<"receiver" | "goods" | "invoice", Id<"_storage">>>;
   location: LatLng;
@@ -136,6 +139,7 @@ export async function outboxItemFromDraft(draft: Draft, userId: string): Promise
     invoices,
     goods,
     photos: { receiver: await photoBytes(draft.photos.receiver!) },
+    ...(hasPerson(draft.receiver) ? { receiver: draft.receiver } : {}),
     photoIds: {},
     location: draft.location!,
     locationSource: draft.locationSource,

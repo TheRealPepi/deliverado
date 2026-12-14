@@ -18,6 +18,7 @@ const TABLES = [
   "reminders",
   "members",
   "visits",
+  "clientContacts",
 ] as const;
 
 async function setupTwoCompanies() {
@@ -116,6 +117,9 @@ test("two companies with the same client, factura and vehicle names each see onl
     visits: (await office.query(api.visits.list, ANY_TIME)).map((v) => v._id),
     myVisits: (await sales.query(api.visits.listMine, {})).map((v) => v._id),
     visitClients: (await sales.query(api.clients.listForVisits, {})).map((c) => c._id),
+    // The people at the clients, as the phones of both store them.
+    contacts: (await sales.query(api.clientContacts.list, {})).map((c) => c.clientId),
+    driverContacts: (await driver.query(api.clientContacts.list, {})).map((c) => c.clientId),
     salespeople: (await office.query(api.users.listSalespeople, {})).map((s) => s.name),
     employees: (await office.query(api.users.listEmployees, {})).employees.map((e) => e.name),
   });
@@ -136,6 +140,8 @@ test("two companies with the same client, factura and vehicle names each see onl
     visits: [ours.visitId],
     myVisits: [ours.visitId],
     visitClients: [ours.clientId],
+    contacts: [ours.clientId],
+    driverContacts: [ours.clientId],
     salespeople: ["Vendedor Dos", "Vendedora Uno"],
     employees: ["Chofer Dos", "Chofer Uno", "Vendedor Dos", "Vendedora Uno"],
   });
@@ -154,6 +160,8 @@ test("two companies with the same client, factura and vehicle names each see onl
     visits: [theirs.visitId],
     myVisits: [theirs.visitId],
     visitClients: [theirs.clientId],
+    contacts: [theirs.clientId],
+    driverContacts: [theirs.clientId],
     salespeople: ["Vendedor Rival"],
     employees: ["Chofer Rival", "Vendedor Rival"],
   });
@@ -170,7 +178,17 @@ test("two companies with the same client, factura and vehicle names each see onl
   // Each company's rows carry its id, the vehicle and client included.
   const mine = await everythingOf(companyId);
   const others = await everythingOf(otherCompanyId);
-  for (const table of ["clients", "vehicles", "deliveries", "invoiceNumbers", "routes", "reminders", "visits"]) {
+  for (const table of [
+    "clients",
+    "vehicles",
+    "deliveries",
+    "invoiceNumbers",
+    "routes",
+    "reminders",
+    "visits",
+    // Who the salesperson spoke with.
+    "clientContacts",
+  ]) {
     // One of each, and two routes: the driver's and the salesperson's.
     const count = table === "routes" ? 2 : 1;
     expect(mine[table], table).toHaveLength(count);
@@ -237,6 +255,18 @@ test("another company's ids behave like ones that don't exist, and nothing of ou
     rival.mutation(api.clients.merge, { fromId: theirs.clientId, intoId: ours.clientId }),
   ).rejects.toThrow(gone);
   await expect(rival.mutation(api.reminders.sendTest, { clientId: ours.clientId })).rejects.toThrow(gone);
+  const [ourContact] = await asAdmin.query(api.clientContacts.list, {});
+  await expect(
+    rival.mutation(api.clientContacts.update, {
+      contactId: ourContact._id,
+      name: "Suyo",
+      role: "",
+      whatsapp: "",
+    }),
+  ).rejects.toThrow("El contacto ya no existe");
+  await expect(
+    rival.mutation(api.clientContacts.remove, { contactId: ourContact._id }),
+  ).rejects.toThrow("El contacto ya no existe");
 
   // Deliveries, vehicles and routes.
   await expect(
@@ -312,6 +342,8 @@ test("another company's ids behave like ones that don't exist, and nothing of ou
       clientName: "Hotel Cozumel",
       vehicleId: ours.vehicleId,
       clientRequestId: "phone-2",
+      // Picked from a list that isn't theirs: saved as someone new of their own.
+      receiver: { contactId: ourContact._id, name: "Pedro Canul" },
     }),
   );
   expect(await t.run(async (ctx) => await ctx.db.get(saved))).toMatchObject({
@@ -330,7 +362,13 @@ test("another company's ids behave like ones that don't exist, and nothing of ou
   ).toBe(theirs.visitId);
   const visit = await asRivalSales.mutation(
     api.visits.report,
-    await visitArgs({ clientId: ours.clientId, clientRequestId: "phone-2", result: "pedido", orderAmount: 900 }),
+    await visitArgs({
+      clientId: ours.clientId,
+      clientRequestId: "phone-2",
+      result: "pedido",
+      orderAmount: 900,
+      contactId: ourContact._id,
+    }),
   );
   expect(await t.run(async (ctx) => await ctx.db.get(visit))).toMatchObject({
     companyId: theirs.companyId,

@@ -8,6 +8,7 @@ import { setTimeZone } from "./lib/dates";
 import { fieldWork, memberFrom, upgradeCachedMe, type Me } from "./lib/me";
 import { clearCache, readCache, writeCache } from "./lib/offlineCache";
 import { OutboxProvider } from "./lib/OutboxProvider";
+import { useClientContacts } from "./lib/useClientContacts";
 import { useClientList } from "./lib/useClientList";
 import { useVehicleList } from "./lib/useVehicleList";
 import { useVisitClientList } from "./lib/useVisitClientList";
@@ -169,19 +170,28 @@ function FieldApp({ me }: { me: Me }) {
   const clientList = useClientList(work.deliver);
   const vehicles = useVehicleList(work.deliver);
   const visitClientList = useVisitClientList(work.visit);
+  // The people at the clients, for both: who they spoke with, who received.
+  const contacts = useClientContacts();
 
   let app = (
     <Routes key={me.company.timeZone}>
       {work.deliver && (
         <Route
           path="nueva"
-          element={<NewDeliveryWizard me={me} clients={clientList.clients} vehicles={vehicles} />}
+          element={
+            <NewDeliveryWizard
+              me={me}
+              clients={clientList.clients}
+              vehicles={vehicles}
+              contacts={contacts}
+            />
+          }
         />
       )}
       {work.visit && (
         <Route path="visita/nueva" element={<CheckInWizard clients={visitClientList.clients} />} />
       )}
-      {work.visit && <Route path="visita" element={<VisitWizard me={me} />} />}
+      {work.visit && <Route path="visita" element={<VisitWizard me={me} contacts={contacts} />} />}
       <Route element={<FieldLayout me={me} work={work} />}>
         <Route
           index

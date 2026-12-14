@@ -1,5 +1,6 @@
 // The steps of the new-delivery wizard and what each one needs before the
 // driver (or, on the last one, the client) can go on.
+import { receiverProblem } from "../../convex/lib/contacts";
 import { cleanInvoice } from "../../convex/lib/text";
 import type { Draft } from "./draft";
 import { clientStepMissing } from "./signature";
@@ -27,7 +28,12 @@ export const STEPS: { key: StepKey; title: string; hint?: string }[] = [
     title: "Fotos de la mercancía",
     hint: "La mercancía entregada. Puedes tomar varias fotos.",
   },
-  { key: "receiverPhoto", title: "Foto de quien recibe", hint: "La persona que recibe la mercancía." },
+  // Still named after its photo, which was all it asked for at first.
+  {
+    key: "receiverPhoto",
+    title: "¿Quién recibe?",
+    hint: "Una foto de la persona que recibe la mercancía, y su nombre.",
+  },
   // Last of the photos: by then the person receiving has signed the facturas.
   {
     key: "invoices",
@@ -68,6 +74,7 @@ export function isStepValid(
   d: Draft,
   vehicles: Vehicle[] | undefined,
   earlier: (EarlierDelivery | null)[],
+  phoneCountryCode: string,
 ): boolean {
   switch (key) {
     case "client":
@@ -80,7 +87,7 @@ export function isStepValid(
     case "goodsPhoto":
       return d.photos.goods.length > 0;
     case "receiverPhoto":
-      return d.photos.receiver !== undefined;
+      return d.photos.receiver !== undefined && receiverProblem(d.receiver, phoneCountryCode) === null;
     case "location":
       return d.location !== undefined && d.locationSource !== undefined;
     case "payment":
@@ -89,9 +96,11 @@ export function isStepValid(
       return true;
     case "review":
       return STEPS.filter((s) => s.key !== "review" && s.key !== "signature").every((s) =>
-        isStepValid(s.key, d, vehicles, earlier),
+        isStepValid(s.key, d, vehicles, earlier, phoneCountryCode),
       );
     case "signature":
-      return isStepValid("review", d, vehicles, earlier) && clientStepMissing(d) === null;
+      return (
+        isStepValid("review", d, vehicles, earlier, phoneCountryCode) && clientStepMissing(d) === null
+      );
   }
 }

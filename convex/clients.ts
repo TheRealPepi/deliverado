@@ -1,7 +1,9 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { contactsOf, saveContact } from "./clientContacts";
 import { getCompany, getOwned, requireDelivery, requireOffice, requireVisits } from "./lib/access";
+import { personRow } from "./lib/contacts";
 import { isValidPoint } from "./lib/geo";
 import { deliveredAt, deliveryRow, visitRow } from "./lib/rows";
 import {
@@ -142,23 +144,22 @@ export const get = query({
     const visits = await visitsOf(ctx, client._id).collect();
     const reported = visits.filter((visit) => visit.reportedAt !== undefined);
 
-    // One entry per person, as of the last time a salesperson spoke with them.
-    const contacts = new Map<
-      string,
-      { name: string; role: string; whatsapp: string | null; lastSeenAt: number; visitId: Id<"visits"> }
-    >();
-    for (const visit of reported) {
-      if (!visit.contact) continue;
-      const key = visit.contact.whatsapp || normalizeKey(visit.contact.name);
-      if (contacts.has(key)) continue;
-      contacts.set(key, {
-        name: visit.contact.name,
-        role: visit.contact.role,
-        whatsapp: visit.contact.whatsapp ?? null,
-        lastSeenAt: visit.arrivedAt,
-        visitId: visit._id,
-      });
-    }
+    // The people there, as of the last visit or delivery each was at: the
+    // list the phones offer (`clientContacts.list`), newest first.
+    const saved = await contactsOf(ctx, client._id);
+    const contacts = await Promise.all(
+      saved
+        .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+        .map(async (contact) => ({
+          _id: contact._id,
+          ...personRow(contact),
+          lastSeenAt: contact.lastSeenAt,
+          // The last visit they were in, if a salesperson ever saw them.
+          visitId: contact.lastVisitId ?? null,
+          // Files aren't tied to a company: only the office gets the card's URL.
+          cardPhotoUrl: contact.cardPhotoId ? await ctx.storage.getUrl(contact.cardPhotoId) : null,
+        })),
+    );
 
     // What the latest report left pending; a later one replaces it, or ends it.
     const latest = reported[0];
@@ -170,7 +171,7 @@ export const get = query({
       lastVisitAt: visits[0]?.arrivedAt ?? null,
       firstVisitAt: visits.at(-1)?.arrivedAt ?? null,
       visits: visits.slice(0, RECENT).map(visitRow),
-      contacts: [...contacts.values()],
+      contacts,
       nextFollowUp: latest?.followUpOn
         ? {
             visitId: latest._id,
@@ -433,6 +434,18 @@ export const merge = mutation({
       .collect();
     for (const reminder of reminders) {
       await ctx.db.patch(reminder._id, { clientId: intoId });
+    }
+    // Its people become the surviving client's: someone both had is one person.
+    for (const contact of await contactsOf(ctx, fromId)) {
+      await saveContact(ctx, companyId, intoId, {
+        name: contact.name,
+        role: contact.role,
+        whatsapp: contact.whatsapp,
+        cardPhotoId: contact.cardPhotoId,
+        visitId: contact.lastVisitId,
+        seenAt: contact.lastSeenAt,
+      });
+      await ctx.db.delete(contact._id);
     }
     // Routes keep the stop where it was, now for the surviving client (or drop
     // it if that client was already a stop).

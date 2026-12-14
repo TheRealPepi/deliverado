@@ -1,5 +1,6 @@
 import { del, get, set } from "idb-keyval";
 import type { Id } from "../../convex/_generated/dataModel";
+import { hasPerson, type PickedPerson } from "./contacts";
 import type { LocationSource, Payment } from "./payment";
 import type { DeliveryStatus } from "./status";
 
@@ -27,6 +28,11 @@ export type Draft = {
   invoices: DraftInvoice[];
   /** One of who receives; one or more of the goods. */
   photos: { receiver?: Blob; goods: Blob[] };
+  /**
+   * Who receives: one of the client's saved people or someone typed. Missing
+   * until the driver says, and in drafts from before it was asked.
+   */
+  receiver?: PickedPerson;
   location?: LatLng;
   locationSource?: LocationSource;
   /** Background GPS position when the driver confirmed the client's saved location. */
@@ -137,6 +143,7 @@ export function draftHasContent(draft: Draft): boolean {
     draft.clientName ||
       draft.invoices.some((i) => i.number || i.photo) ||
       draft.photos.receiver ||
+      hasPerson(draft.receiver) ||
       draft.photos.goods.length > 0 ||
       draft.location ||
       draft.status ||

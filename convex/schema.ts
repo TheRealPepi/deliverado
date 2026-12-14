@@ -218,7 +218,8 @@ export default defineSchema({
     // Usual delivery location, shown to the driver to confirm or modify.
     location: v.optional(locationObj),
     // Payment reminders (office only: never returned to drivers nor to
-    // salespeople, see `clients.list` and `clients.listForVisits`).
+    // salespeople, see `clients.list` and `clients.listForVisits`). The people
+    // the salespeople and drivers deal with are apart, in `clientContacts`.
     email: v.optional(v.string()),
     // Digits only, with country code and no "+": "529871234567".
     whatsapp: v.optional(v.string()),
@@ -238,6 +239,30 @@ export default defineSchema({
     notes: v.optional(v.string()),
   })
     .index("by_company_normalized", ["companyId", "normalizedName"]),
+
+  // The people at a client: who a salesperson spoke with, who received a
+  // delivery. Each visit and delivery keeps its own copy of who it was, which
+  // never changes; this is the list the phones offer the next time, so it only
+  // holds the latest known of each person (`saveContact`). Salespeople and
+  // drivers store all of it on their phones, unlike the client's payment data.
+  clientContacts: defineTable({
+    companyId,
+    clientId: v.id("clients"),
+    name: v.string(),
+    // Their job ("Dueño", "Compras"…). A driver may not know it.
+    role: v.optional(v.string()),
+    // Digits only, with country code and no "+", like a client's.
+    whatsapp: v.optional(v.string()),
+    // Their business card and the visit it came from, as of the last visit
+    // that had each.
+    cardPhotoId: v.optional(v.id("_storage")),
+    lastVisitId: v.optional(v.id("visits")),
+    // The last visit or delivery they were at.
+    lastSeenAt: v.number(),
+  })
+    // Only read with a client id that was already checked to be the company's.
+    .index("by_client", ["clientId"])
+    .index("by_company", ["companyId"]),
 
   vehicles: defineTable({
     companyId,
@@ -276,6 +301,16 @@ export default defineSchema({
     // Only deliveries from before several facturas were allowed.
     invoicePhotoId: v.optional(v.id("_storage")),
     receiverPhotoId: v.id("_storage"),
+    // Who received it, as the driver said then. Required by the app; missing
+    // on deliveries from before it was asked.
+    receiver: v.optional(
+      v.object({
+        name: v.string(),
+        role: v.optional(v.string()),
+        // Digits only, with country code and no "+", like a client's.
+        whatsapp: v.optional(v.string()),
+      }),
+    ),
     // Only deliveries from before several photos of the goods were allowed.
     goodsPhotoId: v.optional(v.id("_storage")),
     goodsPhotoIds: v.optional(v.array(v.id("_storage"))),

@@ -146,7 +146,8 @@ type TenantTable =
   | "reminders"
   | "invoiceNumbers"
   | "members"
-  | "visits";
+  | "visits"
+  | "clientContacts";
 
 /**
  * The row with that id, or null when it doesn't exist or belongs to another

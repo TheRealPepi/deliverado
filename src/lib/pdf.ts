@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
+import { personLabel } from "./contacts";
 import { formatLongDate, formatTime, isoDate } from "./dates";
 import { downloadBlob, fileSafe } from "./download";
 import { blobToDataUrl, compressImage } from "./image";
@@ -189,9 +190,12 @@ export async function downloadDeliveryPdf(d: DeliveryDetails): Promise<void> {
   doc.text(noteLines, margin + 4, y + 6.5);
   y += noteH + 10;
 
-  // Client's signature, or the reason they didn't sign.
+  // Client's signature, or the reason they didn't sign, and who received.
+  // (Their name and job only: the receipt goes to people outside the company.)
+  const received = d.receiver ? `Recibió: ${personLabel(d.receiver)}` : null;
+  const receivedH = received ? 5.5 : 0;
   const sigBoxH = 32;
-  const sigBlockH = d.signature ? sigBoxH + 17 : 22;
+  const sigBlockH = (d.signature ? sigBoxH + 17 : 22) + receivedH;
   if (y + sigBlockH > pageH - 14) {
     doc.addPage();
     y = 20;
@@ -200,6 +204,8 @@ export async function downloadDeliveryPdf(d: DeliveryDetails): Promise<void> {
   doc.setTextColor(...MUTED);
   doc.text("FIRMA DE CONFORMIDAD DEL CLIENTE", margin, y);
   y += 3;
+  // Where the last line of the block was written.
+  let lastLineY: number;
   if (d.signature) {
     const boxW = 90;
     doc.setDrawColor(...BORDER);
@@ -220,13 +226,21 @@ export async function downloadDeliveryPdf(d: DeliveryDetails): Promise<void> {
     doc.setTextColor(...TEXT);
     const { signedAt } = d.signature;
     const signed = `Firmado el ${formatLongDate(signedAt)}, ${formatTime(signedAt)}`;
-    doc.text(doc.splitTextToSize(signed, contentW)[0], margin, y + sigBoxH + 6);
+    lastLineY = y + sigBoxH + 6;
+    doc.text(doc.splitTextToSize(signed, contentW)[0], margin, lastLineY);
     y += sigBoxH + 17;
   } else {
     doc.setFontSize(10.5);
     doc.setTextColor(...MUTED);
-    doc.text("Sin firma (entrega anterior a la firma digital).", margin, y + 5);
+    lastLineY = y + 5;
+    doc.text("Sin firma (entrega anterior a la firma digital).", margin, lastLineY);
     y += 14;
+  }
+  // Who received, on the line under the signature's.
+  if (received) {
+    doc.setTextColor(...TEXT);
+    doc.text(doc.splitTextToSize(received, contentW)[0], margin, lastLineY + receivedH);
+    y += receivedH;
   }
 
   // Photos: three per row, each fit into a box keeping its aspect ratio.

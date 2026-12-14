@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { MAX_CLIENT_ADDRESS, MAX_CLIENT_NOTES, normalizeKey } from "../../../convex/lib/text";
-import { MAX_CONTACT_NAME } from "../../../convex/lib/visits";
+import { MAX_CONTACT_NAME, MAX_CONTACT_ROLE } from "../../../convex/lib/visits";
 import { Modal } from "../../components/Modal";
 import { formatDay, formatShort, startOfDay } from "../../lib/dates";
 import { errorMessage } from "../../lib/errors";
@@ -17,7 +17,7 @@ import { useSave } from "../../lib/useSave";
 import styles from "./ListPage.module.css";
 
 // What the office does to one client, from its page: rename it, merge it into
-// another, and edit its contact data and its payment reminders.
+// another, and edit its contact data, its people and its payment reminders.
 
 export type AdminClient = FunctionReturnType<typeof api.clients.listAdmin>[number];
 
@@ -158,28 +158,21 @@ export function MergeClientDialog({
 }
 
 /** What the form of a client's contact data starts with. */
-export type ClientDetails = Pick<AdminClient, "contactName" | "phone" | "address" | "notes">;
+type ClientDetails = Pick<AdminClient, "contactName" | "phone" | "address" | "notes">;
 
-/**
- * Who to ask for at the client, its phone, its address as written and the
- * office's notes. `suggested` fills the form with something not saved yet (a
- * contact a salesperson spoke with), for the office to look over and save.
- */
+/** Who to ask for at the client, its phone, its address as written and the office's notes. */
 export function ClientDetailsDialog({
   client,
-  suggested,
   onClose,
 }: {
   client: Pick<AdminClient, "_id" | "name"> & ClientDetails;
-  suggested?: Partial<ClientDetails>;
   onClose: () => void;
 }) {
   const update = useMutation(api.clients.updateDetails);
-  const start = { ...client, ...suggested };
-  const [contactName, setContactName] = useState(start.contactName ?? "");
-  const [phone, setPhone] = useState(start.phone ? `+${start.phone}` : "");
-  const [address, setAddress] = useState(start.address ?? "");
-  const [notes, setNotes] = useState(start.notes ?? "");
+  const [contactName, setContactName] = useState(client.contactName ?? "");
+  const [phone, setPhone] = useState(client.phone ? `+${client.phone}` : "");
+  const [address, setAddress] = useState(client.address ?? "");
+  const [notes, setNotes] = useState(client.notes ?? "");
   const { saving, error, run } = useSave();
 
   const dirty =
@@ -266,6 +259,100 @@ export function ClientDetailsDialog({
             maxLength={MAX_CLIENT_NOTES}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
+          />
+        </label>
+        {error && <p className="error-text">{error}</p>}
+      </form>
+    </Modal>
+  );
+}
+
+/** One of the people saved at a client, as its page lists them. */
+export type SavedPerson = NonNullable<FunctionReturnType<typeof api.clients.get>>["contacts"][number];
+
+/**
+ * Corrects one of a client's saved people: a misspelled name, a new job or
+ * number. What the salespeople and drivers pick from then on; the visits and
+ * deliveries the person was in keep what was said then.
+ */
+export function ContactDialog({ contact, onClose }: { contact: SavedPerson; onClose: () => void }) {
+  const update = useMutation(api.clientContacts.update);
+  const [name, setName] = useState(contact.name);
+  const [role, setRole] = useState(contact.role ?? "");
+  const [whatsapp, setWhatsapp] = useState(contact.whatsapp ? `+${contact.whatsapp}` : "");
+  const { saving, error, run } = useSave();
+
+  const dirty =
+    name.trim() !== contact.name ||
+    role.trim() !== (contact.role ?? "") ||
+    whatsapp.replace(/\D/g, "") !== (contact.whatsapp ?? "");
+
+  async function save() {
+    await run(async () => {
+      await update({ contactId: contact._id, name, role, whatsapp });
+      onClose();
+    });
+  }
+
+  return (
+    <Modal
+      title="Editar contacto"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={saving}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="contact-form"
+            className="btn btn-primary"
+            disabled={saving || !dirty || !name.trim()}
+          >
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <form
+        id="contact-form"
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <p className={styles.formIntro}>
+          Así lo verán los vendedores y los choferes al elegirlo. Las visitas y entregas ya
+          registradas no cambian.
+        </p>
+        <label>
+          <span className="label">Nombre</span>
+          <input
+            className="input"
+            maxLength={MAX_CONTACT_NAME}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">Puesto</span>
+          <input
+            className="input"
+            placeholder="Dueño, Compras, Almacén…"
+            maxLength={MAX_CONTACT_ROLE}
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">WhatsApp</span>
+          <input
+            className="input"
+            type="tel"
+            placeholder="987 123 4567"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
           />
         </label>
         {error && <p className="error-text">{error}</p>}

@@ -14,6 +14,7 @@ const filled = (): Draft => ({
   clientName: "Hotel Cozumel",
   invoices: [{ number: "F-1", photo }],
   photos: { receiver: photo, goods: [photo, photo] },
+  receiver: { name: "Pedro Canul", role: "", whatsapp: "" },
   location: { lat: 20.5, lng: -86.95 },
   locationSource: "nueva",
   payment: "pagado",
@@ -56,10 +57,10 @@ test("answering that it isn't a follow-up keeps blocking, even without signal", 
 
 test("the vehicle is required only when there are vehicles to choose from", () => {
   const vehicles = [{ _id: "v1" as Id<"vehicles">, name: "Camioneta", active: true }] as Vehicle[];
-  expect(isStepValid("vehicle", filled(), undefined, [])).toBe(true);
-  expect(isStepValid("vehicle", filled(), [], [])).toBe(true);
-  expect(isStepValid("vehicle", filled(), vehicles, [])).toBe(false);
-  expect(isStepValid("vehicle", { ...filled(), vehicleId: vehicles[0]._id }, vehicles, [])).toBe(true);
+  expect(isStepValid("vehicle", filled(), undefined, [], "52")).toBe(true);
+  expect(isStepValid("vehicle", filled(), [], [], "52")).toBe(true);
+  expect(isStepValid("vehicle", filled(), vehicles, [], "52")).toBe(false);
+  expect(isStepValid("vehicle", { ...filled(), vehicleId: vehicles[0]._id }, vehicles, [], "52")).toBe(true);
 });
 
 test.each<[string, Partial<Draft>]>([
@@ -67,22 +68,35 @@ test.each<[string, Partial<Draft>]>([
   ["a factura photo", { invoices: [{ number: "F-1" }] }],
   ["a photo of the goods", { photos: { receiver: photo, goods: [] } }],
   ["the photo of who receives", { photos: { goods: [photo] } }],
+  // Also a delivery started before the app asked who receives.
+  ["who receives", { receiver: undefined }],
+  ["the name of who receives", { receiver: { name: " ", role: "Almacén", whatsapp: "987 123 4567" } }],
+  ["a WhatsApp that can be written to, if one is given", { receiver: { name: "Pedro", role: "", whatsapp: "12345" } }],
   ["the location", { location: undefined }],
   ["the payment", { payment: undefined }],
 ])("the driver can't reach the client's screen without %s", (_what, missing) => {
-  expect(isStepValid("review", filled(), undefined, [])).toBe(true);
-  expect(isStepValid("review", { ...filled(), ...missing }, undefined, [])).toBe(false);
+  expect(isStepValid("review", filled(), undefined, [], "52")).toBe(true);
+  expect(isStepValid("review", { ...filled(), ...missing }, undefined, [], "52")).toBe(false);
+});
+
+test("of who receives only the name is needed, picked from the client's people or typed", () => {
+  const withReceiver = (receiver: Draft["receiver"]) =>
+    isStepValid("receiverPhoto", { ...filled(), receiver }, undefined, [], "52");
+  expect(withReceiver({ name: "Pedro Canul", role: "", whatsapp: "" })).toBe(true);
+  expect(withReceiver({ contactId: "c1", name: "Ana López", role: "Compras", whatsapp: "+529871234567" })).toBe(true);
+  expect(withReceiver({ name: "Pedro Canul", role: "Almacén", whatsapp: "987 123 4567" })).toBe(true);
+  expect(withReceiver({ name: "", role: "Almacén", whatsapp: "" })).toBe(false);
 });
 
 test("a delivery is confirmed only with the client's answer and a signature for what's on screen", () => {
   const answered: Draft = { ...filled(), status: "exitosa" };
-  expect(isStepValid("signature", filled(), undefined, [])).toBe(false);
-  expect(isStepValid("signature", answered, undefined, [])).toBe(false);
+  expect(isStepValid("signature", filled(), undefined, [], "52")).toBe(false);
+  expect(isStepValid("signature", answered, undefined, [], "52")).toBe(false);
 
   const signed: Draft = {
     ...answered,
     signature: { image: photo, signedAt: 1, signedFor: signedContentKey(answered) },
   };
-  expect(isStepValid("signature", signed, undefined, [])).toBe(true);
-  expect(isStepValid("signature", { ...signed, payment: "credito" }, undefined, [])).toBe(false);
+  expect(isStepValid("signature", signed, undefined, [], "52")).toBe(true);
+  expect(isStepValid("signature", { ...signed, payment: "credito" }, undefined, [], "52")).toBe(false);
 });

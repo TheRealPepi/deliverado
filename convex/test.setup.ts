@@ -165,6 +165,8 @@ type DeliveryArgs = {
   clientName: string;
   invoices: { number: string; photoId: Id<"_storage">; followUp?: boolean }[];
   receiverPhotoId: Id<"_storage">;
+  /** Missing from app versions from before the driver said who received. */
+  receiver?: { contactId?: string; name: string; role?: string; whatsapp?: string };
   goodsPhotoIds?: Id<"_storage">[];
   /** Only sent by app versions from before several photos of the goods were allowed. */
   goodsPhotoId?: Id<"_storage">;

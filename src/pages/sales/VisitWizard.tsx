@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { PhotoCapture } from "../../components/PhotoCapture";
 import { FullScreenSpinner } from "../../components/Spinner";
 import { WizardFrame } from "../../components/WizardFrame";
+import { contactsOf, hasPerson, type ClientContacts } from "../../lib/contacts";
 import { isoDate } from "../../lib/dates";
 import type { DoneState } from "../../lib/fieldHome";
 import {
@@ -29,7 +30,14 @@ const canReport = (visit: LocalVisit | undefined): visit is LocalVisit =>
  * the home screen. Its last step's "Terminar visita" ends the visit, at that
  * moment, and saves the report with it.
  */
-export function VisitWizard({ me }: { me: Me }) {
+export function VisitWizard({
+  me,
+  contacts,
+}: {
+  me: Me;
+  /** Everyone saved at every client, to pick who they spoke with. */
+  contacts: ClientContacts | undefined;
+}) {
   const navigate = useNavigate();
   const online = useOnline();
   const outbox = useVisitsOutbox()!;
@@ -65,10 +73,15 @@ export function VisitWizard({ me }: { me: Me }) {
   const stepIndex = found === -1 ? 0 : found;
   const step = steps[stepIndex];
   const isLast = stepIndex === steps.length - 1;
+  // The client's saved people, to pick who they spoke with.
+  const saved = contactsOf(contacts, visit.clientId);
+  // A list kept by the phone from before this was sent says nothing: no card then.
+  const cardOnFile = saved.find((contact) => contact._id === visit.contactId)?.hasCard === true;
   const context = {
     phoneCountryCode: me.company.phoneCountryCode,
     visitDay: isoDate(visit.arrivedAt),
     askStorefront,
+    cardOnFile,
   };
 
   // Kept on the phone as it is typed: they can close the app and come back to it.
@@ -116,7 +129,11 @@ export function VisitWizard({ me }: { me: Me }) {
 
   // Never silently disabled: a tap with something missing says what.
   function next() {
-    const problem = visitStepProblem(step.key, visit!, context);
+    const problem =
+      // With a list to pick from, the name isn't on screen until they choose.
+      step.key === "contact" && saved.length > 0 && !hasPerson(visit!.contact)
+        ? "Elige con quién hablaste, u «Otra persona…» si no está en la lista."
+        : visitStepProblem(step.key, visit!, context);
     if (problem) setError(problem);
     else if (isLast) void save(visit!);
     else goTo(steps[stepIndex + 1].key);
@@ -150,9 +167,12 @@ export function VisitWizard({ me }: { me: Me }) {
 
       {step.key === "contact" && (
         <ContactStep
-          value={visit.contact}
+          saved={saved}
+          value={{ ...visit.contact, contactId: visit.contactId }}
           card={visit.photos.card}
-          onChange={(contact) => patch({ contact })}
+          cardOnFile={cardOnFile}
+          // `contactId` always, to forget who was picked when it's someone new.
+          onChange={({ contactId, ...contact }) => patch({ contact, contactId })}
           onCard={(card) => patch({ photos: { ...visit.photos, card } })}
         />
       )}

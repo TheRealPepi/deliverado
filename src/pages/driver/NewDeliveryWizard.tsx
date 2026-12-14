@@ -4,8 +4,8 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { ClientCombobox } from "../../components/ClientCombobox";
 import { CloseIcon } from "../../components/Icons";
 import { PaymentSelect } from "../../components/PaymentSelect";
-import { PhotoCapture } from "../../components/PhotoCapture";
 import { FullScreenSpinner, Spinner } from "../../components/Spinner";
+import { contactsOf, NO_PERSON, type ClientContacts } from "../../lib/contacts";
 import {
   clearDraft,
   draftHasContent,
@@ -27,7 +27,14 @@ import { useOnline } from "../../lib/useOnline";
 import type { Vehicle } from "../../lib/useVehicleList";
 import { isStepValid, STEPS, type StepKey } from "../../lib/wizardSteps";
 import { SignatureStep, type Attention } from "./SignatureStep";
-import { GoodsPhotosStep, InvoicesStep, LocationStep, ReviewStep, VehicleStep } from "./steps";
+import {
+  GoodsPhotosStep,
+  InvoicesStep,
+  LocationStep,
+  ReceiverStep,
+  ReviewStep,
+  VehicleStep,
+} from "./steps";
 import styles from "../../components/WizardFrame.module.css";
 
 const lastVehicleKey = (userId: string) => `lastVehicle:${userId}`;
@@ -36,10 +43,13 @@ export function NewDeliveryWizard({
   me,
   clients,
   vehicles,
+  contacts,
 }: {
   me: Me;
   clients: ClientList | undefined;
   vehicles: Vehicle[] | undefined;
+  /** Everyone saved at every client, to pick who receives. */
+  contacts: ClientContacts | undefined;
 }) {
   const navigate = useNavigate();
   const online = useOnline();
@@ -90,7 +100,8 @@ export function NewDeliveryWizard({
   const stepIndex = Math.min(draft.step, STEPS.length - 1);
   const step = STEPS[stepIndex];
   const isLast = stepIndex === STEPS.length - 1;
-  const valid = isStepValid(step.key, draft, vehicles, earlier);
+  const { phoneCountryCode } = me.company;
+  const valid = isStepValid(step.key, draft, vehicles, earlier, phoneCountryCode);
   // The client's saved location, from the list saved on the phone.
   const savedLocation =
     (draft.clientId && clients?.find((c) => c._id === draft.clientId)?.location) || null;
@@ -186,6 +197,8 @@ export function NewDeliveryWizard({
                 clientName: v.clientName,
                 // A follow-up is of a delivery to that client: ask again.
                 invoices: draft.invoices.map(({ followUp: _, ...invoice }) => invoice),
+                // Who receives is one of that client's people.
+                receiver: undefined,
                 // The location depends on the client.
                 location: undefined,
                 locationSource: undefined,
@@ -211,10 +224,13 @@ export function NewDeliveryWizard({
         )}
 
         {step.key === "receiverPhoto" && (
-          <PhotoCapture
-            alt={step.title}
-            value={draft.photos.receiver}
-            onChange={(receiver) => patch({ photos: { ...draft.photos, receiver } })}
+          <ReceiverStep
+            saved={contactsOf(contacts, draft.clientId)}
+            phoneCountryCode={phoneCountryCode}
+            photo={draft.photos.receiver}
+            onPhoto={(receiver) => patch({ photos: { ...draft.photos, receiver } })}
+            value={draft.receiver ?? NO_PERSON}
+            onChange={(receiver) => patch({ receiver })}
           />
         )}
 
@@ -290,7 +306,9 @@ export function NewDeliveryWizard({
             className={`btn btn-primary btn-lg ${styles.next} ${
               missing ? styles.pending : styles.nudge
             }`}
-            disabled={!isStepValid("review", draft, vehicles, earlier) || submitting}
+            disabled={
+              !isStepValid("review", draft, vehicles, earlier, phoneCountryCode) || submitting
+            }
             onClick={() => {
               if (missing) setAttention((a) => ({ target: missing, n: (a?.n ?? 0) + 1 }));
               else if (valid) void submit(draft);

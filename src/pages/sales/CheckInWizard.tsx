@@ -18,7 +18,7 @@ import {
   type CheckInStepKey,
 } from "../../lib/visitSteps";
 import { ConfirmArrivalStep } from "./steps";
-import styles from "./steps.module.css";
+import styles from "../../components/WizardSteps.module.css";
 
 /**
  * "Nueva visita": the check-in on arriving. Who they're visiting, the photo

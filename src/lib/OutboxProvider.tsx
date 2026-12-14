@@ -2,6 +2,7 @@ import { useMutation } from "convex/react";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { personArg } from "./contacts";
 import type { Draft } from "./draft";
 import { errorMessage } from "./errors";
 import type { Me } from "./me";
@@ -92,6 +93,7 @@ export function OutboxProvider({ me, children }: { me: Me; children: ReactNode }
           ...(i.followUp ? { followUp: true } : {}),
         })),
         receiverPhotoId: photoIds.receiver!,
+        ...(item.receiver ? { receiver: personArg(item.receiver) } : {}),
         goodsPhotoIds: goods.map((g) => g.photoId!),
         location: item.location,
         locationSource: item.locationSource,

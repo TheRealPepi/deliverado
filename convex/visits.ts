@@ -1,6 +1,7 @@
 import { ConvexError, v, type ObjectType } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
+import { saveVisitContact } from "./clientContacts";
 import { findOrCreateClient } from "./clients";
 import { capabilitiesFor, displayName, getCompany, getOwned, requireVisits } from "./lib/access";
 import { isoDate } from "./lib/dates";
@@ -186,6 +187,12 @@ export const report = mutation({
     storefrontPhotoId: v.id("_storage"),
     cardPhotoId: v.optional(v.id("_storage")),
     contact: v.object({ name: v.string(), role: v.string(), whatsapp: v.string() }),
+    /**
+     * Which of the client's saved people they picked, if they picked one
+     * (`clientContacts.list`). Any text: one that is no longer a contact of
+     * the client is ignored, never refused.
+     */
+    contactId: v.optional(v.string()),
     result: visitResult,
     orderAmount: v.optional(v.number()),
     rejectionReason: v.optional(visitRejection),
@@ -243,6 +250,8 @@ export const report = mutation({
       result: args.result,
       ...resultFields(args),
     });
+    // For the next visit or delivery there to pick them instead of typing them.
+    await saveVisitContact(ctx, (await getOwned(ctx, companyId, visit._id))!, args.contactId);
     return visit._id;
   },
 });

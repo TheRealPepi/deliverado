@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { receiverProblem } from "../../../convex/lib/contacts";
 import { distanceMeters, SAME_PLACE_METERS } from "../../../convex/lib/geo";
 import { cleanInvoice } from "../../../convex/lib/text";
+import { ContactPicker } from "../../components/ContactPicker";
 import { AlertIcon, CheckIcon, PinIcon, PlusIcon } from "../../components/Icons";
 import { PaymentBadge } from "../../components/PaymentBadge";
 import { PhotoCapture } from "../../components/PhotoCapture";
 import { Spinner } from "../../components/Spinner";
+import { hasPerson, personLabel, type PickedPerson, type SavedContact } from "../../lib/contacts";
 import { formatShort } from "../../lib/dates";
 import { MAX_GOODS_PHOTOS, type Draft, type DraftInvoice, type LatLng } from "../../lib/draft";
 import { getPosition } from "../../lib/geolocation";
@@ -130,6 +133,42 @@ export function GoodsPhotosStep({
       ) : (
         <p className={styles.hintSmall}>Máximo {MAX_GOODS_PHOTOS} fotos de la mercancía.</p>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Quien recibe
+
+/**
+ * The person receiving the goods: their photo, and who they are, picked from
+ * the client's saved people (`saved`) or typed. Only the name is needed.
+ */
+export function ReceiverStep({
+  saved,
+  phoneCountryCode,
+  photo,
+  onPhoto,
+  value,
+  onChange,
+}: {
+  saved: SavedContact[];
+  phoneCountryCode: string;
+  photo: Blob | undefined;
+  onPhoto: (photo: Blob) => void;
+  value: PickedPerson;
+  onChange: (person: PickedPerson) => void;
+}) {
+  // "Siguiente" stays off until there's a name, which the screen already asks
+  // for; anything else that stops it (a WhatsApp that isn't a number) is said.
+  const problem = value.name.trim() ? receiverProblem(value, phoneCountryCode) : null;
+  return (
+    <div className={styles.fields}>
+      <div className={styles.field}>
+        <span className="label">Foto</span>
+        <PhotoCapture compact alt="Foto de quien recibe" value={photo} onChange={onPhoto} />
+      </div>
+      <ContactPicker saved={saved} value={value} onChange={onChange} nameOnly />
+      {problem && <p className="error-text">{problem}</p>}
     </div>
   );
 }
@@ -475,9 +514,26 @@ export function ReviewStep({
     needsFollowUpAnswer(invoice, earlier[i] ?? null),
   );
   const followUps = draft.invoices.filter((i) => i.followUp).map((i) => cleanInvoice(i.number));
+  // A delivery started before the app asked who receives got here without it.
+  const noReceiver = !draft.receiver?.name.trim();
 
   return (
     <div className={styles.stack}>
+      {noReceiver && (
+        <div className={styles.question}>
+          <p>
+            <AlertIcon size={18} />
+            <span>Falta el nombre de quien recibe. Escríbelo para poder guardar.</span>
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            onClick={() => onEdit("receiverPhoto")}
+          >
+            Ir a ¿Quién recibe?
+          </button>
+        </div>
+      )}
       {unanswered && (
         <div className={styles.question}>
           <p>
@@ -513,6 +569,18 @@ export function ReviewStep({
             )}
             <Thumb blob={draft.photos.receiver} label="Quien recibe" />
           </div>
+        </ReviewRow>
+        <ReviewRow label="Quien recibe" onEdit={() => onEdit("receiverPhoto")}>
+          {hasPerson(draft.receiver) ? (
+            <div className={styles.reviewStacked}>
+              <span>{personLabel(draft.receiver)}</span>
+              {draft.receiver.whatsapp.trim() && (
+                <span className={styles.muted}>{draft.receiver.whatsapp.trim()}</span>
+              )}
+            </div>
+          ) : (
+            "—"
+          )}
         </ReviewRow>
         <ReviewRow
           label={draft.invoices.length === 1 ? "Factura" : `Facturas (${draft.invoices.length})`}

@@ -71,6 +71,12 @@ export type ReportDraft = {
    */
   photos: { storefront?: Blob; card?: Blob };
   contact: { name: string; role: string; whatsapp: string };
+  /**
+   * Which of the client's saved people `contact` is, when they picked one from
+   * the list (`clientContacts.list`). Apart from `contact`, which the server
+   * takes exactly as it was before the list existed.
+   */
+  contactId?: string;
   result?: VisitResult;
   /** As typed. */
   orderAmount: string;
@@ -277,6 +283,7 @@ export function visitReportArgs(v: LocalVisit): ReportArgs {
     storefrontPhotoId: v.uploads!.storefront.photoId!,
     ...(v.uploads!.card ? { cardPhotoId: v.uploads!.card.photoId! } : {}),
     contact: { ...v.contact },
+    ...(v.contactId ? { contactId: v.contactId } : {}),
     result: v.result!,
     // Answers left from a result the salesperson then changed aren't sent.
     ...resultFields({ ...v, result: v.result!, orderAmount: parseAmount(v.orderAmount) }),

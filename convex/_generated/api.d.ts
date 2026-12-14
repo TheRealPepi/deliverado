@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as clientContacts from "../clientContacts.js";
 import type * as clients from "../clients.js";
 import type * as companies from "../companies.js";
 import type * as crons from "../crons.js";
@@ -16,6 +17,7 @@ import type * as deliveries from "../deliveries.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_clientStatus from "../lib/clientStatus.js";
+import type * as lib_contacts from "../lib/contacts.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_due from "../lib/due.js";
 import type * as lib_geo from "../lib/geo.js";
@@ -42,6 +44,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  clientContacts: typeof clientContacts;
   clients: typeof clients;
   companies: typeof companies;
   crons: typeof crons;
@@ -49,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/access": typeof lib_access;
   "lib/clientStatus": typeof lib_clientStatus;
+  "lib/contacts": typeof lib_contacts;
   "lib/dates": typeof lib_dates;
   "lib/due": typeof lib_due;
   "lib/geo": typeof lib_geo;

@@ -24,10 +24,11 @@ import base from "../DeliveryPage.module.css";
 import {
   BillingDialog,
   ClientDetailsDialog,
+  ContactDialog,
   MergeClientDialog,
   ReminderHistory,
   RenameClientForm,
-  type ClientDetails,
+  type SavedPerson,
 } from "./ClientDialogs";
 import styles from "./ClientPage.module.css";
 import list from "./ListPage.module.css";
@@ -111,9 +112,10 @@ function Loaded({
   const now = useNow();
   const clearLocation = useMutation(api.clients.clearLocation);
   const setProspect = useMutation(api.clients.setProspect);
+  const removeContact = useMutation(api.clientContacts.remove);
   const [dialog, setDialog] = useState<Dialog>(null);
-  // A contact from a visit, offered to the form of the client's data.
-  const [suggested, setSuggested] = useState<Partial<ClientDetails>>();
+  // One of its saved people, while the office corrects them.
+  const [editing, setEditing] = useState<SavedPerson>();
   const [renaming, setRenaming] = useState(false);
   const [locating, setLocating] = useState(false);
 
@@ -133,10 +135,7 @@ function Loaded({
 
   const act = (action: Promise<unknown>) => void action.catch((e) => alert(errorMessage(e)));
 
-  function closeDialog() {
-    setDialog(null);
-    setSuggested(undefined);
-  }
+  const closeDialog = () => setDialog(null);
 
   const followUp = profile.nextFollowUp;
   const overdue = followUp !== null && followUp.followUpOn < today;
@@ -456,22 +455,38 @@ function Loaded({
         </section>
 
         <section className={`card ${base.section}`}>
-          <h2 className={base.sectionTitle}>Contactos de visitas</h2>
+          <h2 className={base.sectionTitle}>Contactos</h2>
           {profile.contacts.length === 0 ? (
             <p className={base.empty}>
-              Aún no hay contactos: salen de los reportes de visita de los vendedores.
+              Aún no hay contactos: salen de con quién hablan los vendedores en sus visitas y de
+              quién recibe las entregas.
             </p>
           ) : (
             <ul className={styles.contacts}>
               {profile.contacts.map((contact) => (
-                <li key={contact.visitId}>
+                <li key={contact._id}>
                   <div>
                     <strong>{contact.name}</strong>
                     <span className={list.sub}>
-                      {contact.role} ·{" "}
-                      <Link to={`/visitas/${contact.visitId}`} state={here.state}>
-                        visita del {formatDay(contact.lastSeenAt)}
-                      </Link>
+                      {contact.role && `${contact.role} · `}
+                      visto el {formatDay(contact.lastSeenAt)}
+                      {/* Someone only the drivers saw was in no visit. */}
+                      {contact.visitId && (
+                        <>
+                          {" · "}
+                          <Link to={`/visitas/${contact.visitId}`} state={here.state}>
+                            última visita
+                          </Link>
+                        </>
+                      )}
+                      {contact.cardPhotoUrl && (
+                        <>
+                          {" · "}
+                          <a href={contact.cardPhotoUrl} target="_blank" rel="noreferrer">
+                            tarjeta
+                          </a>
+                        </>
+                      )}
                     </span>
                     {contact.whatsapp && (
                       <a
@@ -485,19 +500,24 @@ function Loaded({
                     )}
                   </div>
                   <div className={styles.actions}>
+                    <button type="button" className="btn btn-ghost" onClick={() => setEditing(contact)}>
+                      Editar
+                    </button>
                     <button
                       type="button"
                       className="btn btn-ghost"
-                      title="Copia su nombre y su número a los datos del cliente, para revisarlos y guardarlos"
+                      title="Lo quita de la lista que ven los vendedores y los choferes"
                       onClick={() => {
-                        setSuggested({
-                          contactName: contact.name,
-                          ...(contact.whatsapp ? { phone: contact.whatsapp } : {}),
-                        });
-                        setDialog("details");
+                        if (
+                          confirm(
+                            `¿Quitar a ${contact.name} de los contactos? Los vendedores y choferes ya no lo verán en su lista. Las visitas y entregas en las que estuvo no cambian.`,
+                          )
+                        ) {
+                          act(removeContact({ contactId: contact._id }));
+                        }
                       }}
                     >
-                      Usar como contacto
+                      Quitar
                     </button>
                   </div>
                 </li>
@@ -514,8 +534,9 @@ function Loaded({
         <MergeClientDialog from={client} onClose={closeDialog} onConfirm={onMerge} />
       )}
       {dialog === "billing" && <BillingDialog client={client} onClose={closeDialog} />}
+      {editing && <ContactDialog contact={editing} onClose={() => setEditing(undefined)} />}
       {dialog === "details" && (
-        <ClientDetailsDialog client={client} suggested={suggested} onClose={closeDialog} />
+        <ClientDetailsDialog client={client} onClose={closeDialog} />
       )}
     </div>
   );

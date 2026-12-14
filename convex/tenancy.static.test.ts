@@ -25,6 +25,7 @@ const TENANT_TABLES = [
   "reminders",
   "members",
   "visits",
+  "clientContacts",
   "companySecrets",
   "companies",
 ];

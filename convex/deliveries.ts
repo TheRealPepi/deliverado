@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
+import { saveContact } from "./clientContacts";
 import { findOrCreateClient } from "./clients";
 import {
   capabilitiesFor,
@@ -10,6 +11,7 @@ import {
   requireDelivery,
   requireOffice,
 } from "./lib/access";
+import { cleanPerson, personRow } from "./lib/contacts";
 import { dueDateFor } from "./lib/due";
 import { distanceMeters, SAME_PLACE_METERS } from "./lib/geo";
 import { deliveredAt, deliveryRow } from "./lib/rows";
@@ -71,6 +73,18 @@ export const create = mutation({
     invoiceNumber: v.optional(v.string()),
     invoicePhotoId: v.optional(v.id("_storage")),
     receiverPhotoId: v.id("_storage"),
+    // Who received it. The app always sends it. Still optional here so
+    // deliveries saved on a phone with an app version from before it was asked
+    // can upload. `contactId` is which of the client's saved people the driver
+    // picked (`clientContacts.list`); any text, ignored if it no longer is one.
+    receiver: v.optional(
+      v.object({
+        contactId: v.optional(v.string()),
+        name: v.string(),
+        role: v.optional(v.string()),
+        whatsapp: v.optional(v.string()),
+      }),
+    ),
     goodsPhotoIds: v.optional(v.array(v.id("_storage"))),
     // Single photo of the goods, sent by app versions from before several were allowed.
     goodsPhotoId: v.optional(v.id("_storage")),
@@ -193,6 +207,11 @@ export const create = mutation({
     const now = Date.now();
     const when = Math.min(args.deliveredAt ?? now, now);
 
+    // Never refused, like the rest of what the driver saw: a name that is too
+    // long is cut and a WhatsApp that isn't a number is left out.
+    const { phoneCountryCode } = await getCompany(ctx, companyId);
+    const receiver = args.receiver ? cleanPerson(args.receiver, phoneCountryCode) : null;
+
     const id = await ctx.db.insert("deliveries", {
       companyId,
       clientId: client._id,
@@ -200,6 +219,7 @@ export const create = mutation({
       invoiceNumber: numbers.join(", "),
       invoices,
       receiverPhotoId: args.receiverPhotoId,
+      receiver: receiver ?? undefined,
       goodsPhotoIds,
       location: args.location,
       locationSource: source,
@@ -231,6 +251,15 @@ export const create = mutation({
       // Delivered to: no longer just a salesperson's prospect.
       prospect: undefined,
     });
+
+    // For the next delivery or visit there to pick them instead of typing them.
+    if (receiver) {
+      await saveContact(ctx, companyId, client._id, {
+        ...receiver,
+        contactId: args.receiver?.contactId,
+        seenAt: when,
+      });
+    }
 
     return id;
   },
@@ -425,6 +454,8 @@ export const get = query({
       reminded: isAdmin ? (reminded ?? []) : [],
       locationSource: delivery.locationSource ?? null,
       driverPosition: delivery.driverPosition ?? null,
+      // null on deliveries from before it was asked.
+      receiver: delivery.receiver ? personRow(delivery.receiver) : null,
       signature: signature
         ? {
             url: await url(signature.photoId),

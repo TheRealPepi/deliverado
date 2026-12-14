@@ -2,7 +2,7 @@
 
 Web app para registrar las entregas de los choferes y consultarlas desde la oficina. La usan varias empresas en la misma instalación: cada una ve solo lo suyo y administra a sus propios usuarios (ver [Empresas, usuarios y roles](#empresas-usuarios-y-roles)).
 
-- **Choferes (teléfono):** botón **+ Nueva entrega** → asistente paso a paso: cliente, vehículo, fotos de la mercancía (una o varias, botón **Agregar otra foto**), foto de quien recibe, facturas ya firmadas (número y foto de cada una; botón **Agregar otra factura** si el cliente pide varias), ubicación, pago (**Pagado** o **Crédito**) y anotaciones (opcionales). Al final el chofer le pasa el teléfono al cliente, que elige cómo llegó la entrega ("Todo me llegó bien" o el problema que hubo) y pone su firma o sus iniciales. En el paso de ubicación se muestra la ubicación guardada del cliente: el chofer toca **Continuar con esta ubicación** o **Modificar ubicación para esta entrega** (toma el GPS; solo cambia esa entrega, no la ubicación guardada del cliente). Ven sus entregas del día. Si se cierra el navegador o se va la señal, el avance (fotos incluidas) se guarda en el teléfono y pueden continuar.
+- **Choferes (teléfono):** botón **+ Nueva entrega** → asistente paso a paso: cliente, vehículo, fotos de la mercancía (una o varias, botón **Agregar otra foto**), quién recibe (su foto y su nombre), facturas ya firmadas (número y foto de cada una; botón **Agregar otra factura** si el cliente pide varias), ubicación, pago (**Pagado** o **Crédito**) y anotaciones (opcionales). Al final el chofer le pasa el teléfono al cliente, que elige cómo llegó la entrega ("Todo me llegó bien" o el problema que hubo) y pone su firma o sus iniciales. En el paso de ubicación se muestra la ubicación guardada del cliente: el chofer toca **Continuar con esta ubicación** o **Modificar ubicación para esta entrega** (toma el GPS; solo cambia esa entrega, no la ubicación guardada del cliente). Ven sus entregas del día. Si se cierra el navegador o se va la señal, el avance (fotos incluidas) se guarda en el teléfono y pueden continuar.
 - **Oficina (computadora):** tabla de entregas con filtros por fecha, chofer, cliente/factura y estatus; exportación a Excel (CSV); detalle de cada entrega con fotos y mapa; **Descargar PDF** del comprobante para adjuntarlo a un correo. Filtro por pago (pagado/crédito). Pestaña **Rutas** para planear el recorrido del día de un chofer o de un vendedor (ver [Rutas](#rutas)). Pestaña **Empleados** con los choferes y los vendedores (se filtra por tipo, y cada uno lleva a sus entregas o visitas de los últimos 30 días; quien es chofer y vendedor aparece en los dos tipos, con sus entregas en uno y sus visitas en el otro). Pestaña **Clientes** con los clientes y los prospectos, filtrada por tipo (activo, inactivo, prospecto); cada uno abre su página, con sus datos, su ubicación, sus contactos y sus últimas entregas y visitas, y desde ahí se renombra o se fusiona con un duplicado (ver [Clientes](#clientes)). Pestaña **Vehículos** para agregar, renombrar o eliminar vehículos. En la página de cada cliente se configuran los avisos de pago por correo o WhatsApp de las entregas a crédito, y en el detalle de una entrega a crédito está el botón **Marcar como pagado** (ver [Recordatorios de pago](#recordatorios-de-pago)). El dueño y los administradores tienen además la pestaña **Configuración**: datos de la empresa, usuarios y recordatorios.
 - **Vendedores (teléfono):** **Nueva visita** al llegar con un cliente o prospecto: elige el cliente, toma la foto de la fachada y toca **Empezar visita**, que abre ahí mismo el reporte de cómo fue, empezando por su ubicación; al irse, **Terminar visita** guarda la hora de salida y el reporte. La oficina las ve desde que el vendedor llega en la pestaña **Visitas** (ver [Visitas de venta](#visitas-de-venta)). Si la oficina le armó una ruta, la ve en su inicio como **Tu ruta** (ver [Rutas](#rutas)).
 
@@ -156,7 +156,7 @@ Una visita es un solo recorrido en el teléfono del vendedor: la llegada (client
 - **Visita en curso** (pantalla de inicio): aparece si el vendedor cerró el reporte antes de terminar la visita. Muestra la visita con su cliente y la hora de llegada, el botón **Continuar visita**, que vuelve al reporte donde se quedó, y el enlace **Cancelar visita**.
 - **Reporte:** se abre al empezar la visita. Un asistente pensado para llenarse en menos de dos minutos, casi todo con botones. Lo que se va llenando se guarda en el teléfono (fotos incluidas), así que se puede cerrar a media visita y continuarlo después.
   1. **Ubicación:** el teléfono toma su ubicación (GPS) al entrar al paso y la muestra en el mapa; se puede actualizar hasta terminar la visita. Es obligatoria, y llega a la oficina junto con el reporte.
-  2. **Con quién habló:** nombre, puesto y WhatsApp; la foto de la tarjeta de presentación es opcional.
+  2. **Con quién habló:** nombre, puesto, WhatsApp y la foto de su tarjeta de presentación, todo obligatorio. La tarjeta no se vuelve a pedir si la persona elegida ya tiene una guardada (se puede tomar otra si cambió). Si el cliente ya tiene personas guardadas (ver *Contactos* abajo), se elige de la lista **Persona** y sus datos se llenan solos; **Otra persona…** deja escribir a alguien nuevo.
   3. **Resultado:** levantó pedido (pide el monto), pidió cotización, se dejó muestra, volver a visitar o sin interés (pide el motivo: precio, ya tiene proveedor, no decide él, otro).
   4. **Próximo paso** y **fecha de seguimiento**, obligatorios salvo en *sin interés*.
   5. **Terminar visita:** guarda la hora de salida, al momento, y el reporte, que desde entonces ya no se puede cambiar. La duración de la visita es de *Empezar visita* a este toque. La foto de la fachada, tomada al llegar, sube con el reporte.
@@ -170,6 +170,28 @@ Una visita es un solo recorrido en el teléfono del vendedor: la llegada (client
 - De una visita no se puede editar ni borrar nada una vez guardado (la llegada, la salida, el reporte), igual que una entrega.
 - **Límites:** una visita que solo quedó en el servidor (teléfono perdido o app reinstalada a media visita) no se puede retomar desde otro teléfono; la oficina la ve *Sin reporte*. La app no detecta sola que el vendedor se fue: en un navegador no se puede seguir la ubicación con la app cerrada.
 
+## Contactos
+
+Las personas de cada cliente se guardan para no volver a escribirlas: con quién habló un vendedor y quién recibió una entrega.
+
+- **De dónde salen:** de cada reporte de visita y de cada entrega. Nadie los da de alta aparte.
+- **En el teléfono:** en *¿Con quién hablaste?* (visita) y en *¿Quién recibe?* (entrega) aparece la lista **Persona** con los contactos de ese cliente, el más reciente primero. Al elegir uno se muestran su puesto y su WhatsApp, sin poder cambiarse por accidente: **Editar** abre los campos para corregirlos, y el contacto guardado se actualiza (el nombre queda fijo). Si a la persona le falta un dato que la visita pide, los campos se abren solos. **Otra persona…** agrega a alguien nuevo. Un cliente sin contactos no muestra lista, solo los campos.
+- **En una entrega** basta el nombre de quien recibe (puesto y WhatsApp son opcionales), y es obligatorio. En una visita se piden los tres, así que al elegir a alguien que un chofer guardó solo con su nombre hay que completarlo.
+- **La misma persona no se duplica:** se reconoce por su WhatsApp o, si a alguno le falta el número, por su nombre (sin importar acentos ni mayúsculas). Dos personas con el mismo nombre y distinto número son dos contactos.
+- **Quién los ve:** vendedores y choferes ven los contactos de todos los clientes, con nombre, puesto y WhatsApp (de la tarjeta, solo si ya hay una), y se guardan en su teléfono para funcionar sin señal. Los *Datos* del cliente y sus recordatorios de pago siguen siendo solo de la oficina.
+- **La oficina** los ve en la página del cliente y puede **Editar** uno (un nombre mal escrito, un número nuevo) o **Quitar** a quien ya no está. Las visitas y entregas ya registradas conservan lo que se dijo entonces.
+- **Sin señal:** una persona escrita en una visita o entrega que aún no se sube no aparece en la lista hasta que se suba.
+- **Al fusionar** dos clientes, sus contactos se juntan.
+
+**Al publicar esta versión por primera vez**, publica primero el backend y corre una vez (guarda como contactos a las personas de las visitas anteriores):
+
+```sh
+npx convex run clientContacts:backfillFromVisits          # desarrollo
+npx convex run clientContacts:backfillFromVisits --prod   # producción
+```
+
+Sigue solo hasta terminar. Correrlo de nuevo más adelante no duplica a nadie, pero regresa los contactos que la oficina haya quitado.
+
 ## Clientes
 
 La pestaña **Clientes** lista a todos los clientes y prospectos de la empresa. Nadie los da de alta: aparecen cuando un chofer registra una entrega a un nombre nuevo o cuando un vendedor reporta una visita a un prospecto.
@@ -179,9 +201,9 @@ La pestaña **Clientes** lista a todos los clientes y prospectos de la empresa. 
   - **Datos:** contacto, teléfono, dirección y notas, que escribe la oficina. Solo los ve la oficina.
   - **Ubicación:** la guardada, en el mapa. Se puede quitar (la siguiente entrega guarda una nueva) o fijar buscando la dirección o marcando el punto (necesita la llave de Google Maps, como las rutas).
   - **Recordatorios de pago:** ver [Recordatorios de pago](#recordatorios-de-pago).
-  - **Contactos de visitas:** las personas con quienes hablaron los vendedores, tomadas de sus reportes. **Usar como contacto** copia una a los datos del cliente.
+  - **Contactos:** las personas con quienes hablaron los vendedores y las que recibieron entregas (ver [Contactos](#contactos)). **Editar** y **Quitar** cambian la lista que ven vendedores y choferes.
   - **Últimas entregas y visitas**, con el seguimiento que dejó pendiente la última visita. **Ver todas** abre la pestaña Entregas o Visitas filtrada a ese cliente.
-- **Renombrar y fusionar:** arriba de la página. **Fusionar…** une dos clientes que son el mismo escrito diferente: las entregas, visitas, avisos y paradas de rutas pasan al que se queda, y no se puede deshacer.
+- **Renombrar y fusionar:** arriba de la página. **Fusionar…** une dos clientes que son el mismo escrito diferente: las entregas, visitas, contactos, avisos y paradas de rutas pasan al que se queda, y no se puede deshacer.
 - **Marcar como cliente / Volver a prospecto:** la oficina puede decir que un prospecto ya es cliente (los choferes lo ven entonces para entregarle) y regresarlo mientras no tenga entregas.
 
 ## Recordatorios de pago
@@ -327,6 +349,8 @@ convex/            Backend: esquema, funciones y reglas de acceso
   crons.ts         Tareas programadas: envía los recordatorios y borra rutas vencidas
   routes.ts        Rutas planeadas por la oficina
   visits.ts        Visitas de venta
+  clientContacts.ts  Las personas de cada cliente: se guardan de visitas y entregas, y la oficina las corrige
+  lib/contacts.ts  Reglas de un contacto: qué se pide de quien recibe y cuándo dos son la misma persona
   lib/visits.ts    Reglas de una visita (las mismas en el servidor y en el teléfono)
   lib/clientStatus.ts  Activo, inactivo o prospecto: la regla del tipo de cliente
   lib/due.ts       Fecha límite de pago y qué aviso toca cada día
@@ -346,6 +370,8 @@ src/
   pages/DeliveryPage.tsx   Detalle de entrega (admin y chofer)
   lib/pdf.ts       Comprobante PDF
   lib/draft.ts     Borrador del asistente guardado en el teléfono
+  components/ContactPicker.tsx  Elegir a una persona guardada del cliente o escribir una nueva (visitas y entregas)
+  lib/useClientContacts.ts, lib/contacts.ts  Los contactos guardados en el teléfono y cómo los manejan los asistentes
   lib/outbox.ts    Entregas guardadas en el teléfono esperando subirse
   lib/OutboxProvider.tsx  Sube esas entregas cuando hay señal
   lib/sync.ts      Lo que comparten las dos colas de subida (fotos, reintentos)

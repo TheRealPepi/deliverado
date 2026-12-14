@@ -7,6 +7,7 @@ import { LocationMap, PhotoGrid } from "../components/Proof";
 import { CenteredSpinner, Spinner } from "../components/Spinner";
 import { PaymentBadge } from "../components/PaymentBadge";
 import { StatusBadge } from "../components/StatusBadge";
+import { personLabel } from "../lib/contacts";
 import { formatDay, formatLongDate, formatTime, startOfDay } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
 import { distanceMeters } from "../../convex/lib/geo";
@@ -86,6 +87,20 @@ export function DeliveryPage() {
             <span>{formatTime(delivery.deliveredAt)}</span>
             <span>Chofer: {delivery.driverName}</span>
             {delivery.vehicleName && <span>Vehículo: {delivery.vehicleName}</span>}
+            {/* Missing on deliveries from before the driver said who received. */}
+            {delivery.receiver && (
+              <span>
+                Recibió: {personLabel(delivery.receiver)}
+                {delivery.receiver.whatsapp && (
+                  <>
+                    {" · "}
+                    <a href={`https://wa.me/${delivery.receiver.whatsapp}`} target="_blank" rel="noreferrer">
+                      +{delivery.receiver.whatsapp}
+                    </a>
+                  </>
+                )}
+              </span>
+            )}
           </div>
           {delivery.invoices.map(
             (invoice) =>
