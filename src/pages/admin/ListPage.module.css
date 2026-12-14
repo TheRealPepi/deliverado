@@ -37,8 +37,9 @@
   width: min(320px, 100%);
 }
 
+/* A table wider than the card scrolls inside it instead of being cut off. */
 .tableCard {
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .table {

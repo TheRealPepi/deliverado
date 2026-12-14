@@ -38,8 +38,10 @@
   color: var(--muted);
 }
 
+/* A table wider than the card scrolls inside it instead of losing its last
+   columns (Pago) past the edge. */
 .tableCard {
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .table {
@@ -86,9 +88,14 @@
   font-weight: 700;
 }
 
-.invoice,
+/* Its numbers are cut by InvoiceNumbers; the cell only sets the width. */
+.invoice {
+  min-width: 0;
+}
+
+/* The driver's name and vehicle wrap only when the table is short of room. */
 .driver {
-  white-space: nowrap;
+  min-width: 120px;
 }
 
 .repeat {

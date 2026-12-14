@@ -6,6 +6,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ClientStatusBadge } from "../../components/ClientStatusBadge";
 import { ChevronLeftIcon, ExternalIcon } from "../../components/Icons";
+import { InvoiceNumbers } from "../../components/InvoiceNumbers";
 import { PaymentBadge } from "../../components/PaymentBadge";
 import { RepeatBadge } from "../../components/RepeatBadge";
 import { CenteredSpinner } from "../../components/Spinner";
@@ -176,7 +177,7 @@ function Loaded({
                 >
                   <td className={styles.nowrap}>{formatShort(d.deliveredAt)}</td>
                   <td>
-                    {d.invoiceNumber}
+                    <InvoiceNumbers value={d.invoiceNumber} />
                     {d.repeat && (
                       <span className={styles.below}>
                         <RepeatBadge repeat={d.repeat} />

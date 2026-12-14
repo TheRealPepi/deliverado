@@ -3,8 +3,9 @@ import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { normalizeKey } from "../../../convex/lib/text";
-import { CountChips } from "../../components/CountChips";
+import { CountChips, ToggleChip } from "../../components/CountChips";
 import { DownloadIcon } from "../../components/Icons";
+import { InvoiceNumbers } from "../../components/InvoiceNumbers";
 import { PaymentBadge } from "../../components/PaymentBadge";
 import { RepeatBadge } from "../../components/RepeatBadge";
 import { CenteredSpinner } from "../../components/Spinner";
@@ -13,7 +14,7 @@ import { DAY_MS, formatShort, formatTime, isoDate, startOfDay } from "../../lib/
 import { downloadCsv } from "../../lib/csv";
 import { googleMapsUrl } from "../../lib/maps";
 import { isPayment, LOCATION_SOURCE_SHORT, PAYMENT_META, PAYMENTS } from "../../lib/payment";
-import { REPEAT_META } from "../../lib/repeat";
+import { isRepeat, REPEAT_META, REPEATS, repeatStyle, type InvoiceRepeat } from "../../lib/repeat";
 import { useKeepPrevious } from "../../lib/useKeepPrevious";
 import { useParamUpdater } from "../../lib/useParamUpdater";
 import {
@@ -42,6 +43,8 @@ export function DeliveriesPage() {
   const status = isStatus(statusParam) ? statusParam : null;
   const paymentParam = params.get("pago");
   const payment = isPayment(paymentParam) ? paymentParam : null;
+  const repeatParam = params.get("repetida");
+  const repeat = isRepeat(repeatParam) ? repeatParam : null;
 
   const [lo, hi] = from <= to ? [from, to] : [to, from];
   // The previous results stay on screen while a new date range loads.
@@ -72,10 +75,10 @@ export function DeliveriesPage() {
     [clients, clientId],
   );
 
-  const { counts, rows } = useMemo(() => {
+  const { counts, repeatCounts, rows } = useMemo(() => {
     const key = normalizeKey(search);
     const compactKey = compact(search);
-    const matching = (deliveries ?? []).filter(
+    const filtered = (deliveries ?? []).filter(
       (d) =>
         (!driverId || d.driverId === driverId) &&
         // Also here: the previous results stay on screen while the client's load.
@@ -85,13 +88,19 @@ export function DeliveriesPage() {
           normalizeKey(d.clientName).includes(key) ||
           compact(d.invoiceNumber).includes(compactKey)),
     );
+    // A repeated factura combines with the status chips: when one is chosen,
+    // they count only its deliveries.
+    const repeatCounts = Object.fromEntries(REPEATS.map((r) => [r, 0])) as Record<InvoiceRepeat, number>;
+    filtered.forEach((d) => d.repeat && repeatCounts[d.repeat]++);
+    const matching = repeat ? filtered.filter((d) => d.repeat === repeat) : filtered;
     const counts = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<DeliveryStatus, number>;
     matching.forEach((d) => counts[d.status]++);
     return {
       counts: { ...counts, all: matching.length },
+      repeatCounts,
       rows: status ? matching.filter((d) => d.status === status) : matching,
     };
-  }, [deliveries, driverId, clientId, payment, search, status]);
+  }, [deliveries, driverId, clientId, payment, search, status, repeat]);
 
   function exportCsv() {
     downloadCsv(
@@ -227,6 +236,18 @@ export function DeliveriesPage() {
         }))}
         selected={status}
         onSelect={(s) => update("estatus", s)}
+        extra={REPEATS.map((r) => (
+          <ToggleChip
+            key={r}
+            label={REPEAT_META[r].label}
+            count={repeatCounts[r]}
+            style={repeatStyle(r)}
+            title={REPEAT_META[r].help}
+            pressed={repeat === r}
+            // One at a time: a delivery is marked with only one of them.
+            onToggle={() => update("repetida", repeat === r ? null : r)}
+          />
+        ))}
       />
 
       <div className={styles.toolbar}>
@@ -272,7 +293,7 @@ export function DeliveriesPage() {
                   <td className={styles.date}>{formatShort(d.deliveredAt)}</td>
                   <td className={styles.client}>{d.clientName}</td>
                   <td className={styles.invoice}>
-                    {d.invoiceNumber}
+                    <InvoiceNumbers value={d.invoiceNumber} />
                     {d.repeat && (
                       <span className={styles.repeat}>
                         <RepeatBadge repeat={d.repeat} />

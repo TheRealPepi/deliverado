@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import styles from "./CountChips.module.css";
 
 /**
@@ -14,6 +14,7 @@ export function CountChips<K extends string>({
   onSelect,
   compact,
   className = "",
+  extra,
 }: {
   /** What it filters by, for screen readers. */
   label: string;
@@ -33,6 +34,8 @@ export function CountChips<K extends string>({
   /** Small, with the name before the count: for a filter inside a card. */
   compact?: boolean;
   className?: string;
+  /** Another filter in the same row, after a divider: a `ToggleChip`. */
+  extra?: ReactNode;
 }) {
   const chip = compact ? styles.compactChip : styles.chip;
   const active = compact ? styles.compactActive : styles.chipActive;
@@ -75,6 +78,47 @@ export function CountChips<K extends string>({
           {content(option.label, option.count)}
         </button>
       ))}
+      {extra && (
+        <>
+          <span className={styles.divider} aria-hidden />
+          {extra}
+        </>
+      )}
     </div>
+  );
+}
+
+/**
+ * A chip that turns a filter on and off, beside the ones of `CountChips`
+ * (its `extra`) and combined with whichever of them is chosen.
+ */
+export function ToggleChip({
+  label,
+  count,
+  style,
+  title,
+  pressed,
+  onToggle,
+}: {
+  label: string;
+  count: number;
+  /** Its color, as `--status-fg` and `--status-bg`. */
+  style?: CSSProperties;
+  title?: string;
+  pressed: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${styles.chip} ${pressed ? styles.chipActive : ""}`}
+      style={style}
+      title={title}
+      aria-pressed={pressed}
+      onClick={onToggle}
+    >
+      <strong>{count}</strong>
+      <span>{label}</span>
+    </button>
   );
 }

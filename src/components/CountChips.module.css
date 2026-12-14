@@ -1,9 +1,11 @@
 /* Filters that count: one button per value with how many rows it has. */
 
+/* Sized so the eight of Entregas (statuses, then Seguimiento and Posible
+   duplicado) fit in one row at the page's full width: about 1050 of 1072px (Inter). */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin: 16px 0;
 }
 
@@ -13,8 +15,8 @@
   display: grid;
   justify-items: start;
   gap: 2px;
-  min-width: 96px;
-  padding: 10px 14px;
+  min-width: 72px;
+  padding: 10px 11px;
   border: 2px solid transparent;
   border-radius: 12px;
   background: var(--status-bg);
@@ -30,8 +32,9 @@
 }
 
 .chip span {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .chip:hover {
@@ -50,6 +53,15 @@
 .chipActive,
 .chipActive:hover {
   border-color: var(--status-fg);
+}
+
+/* Between the chips of one filter and another filter's (`extra`). */
+.divider {
+  align-self: stretch;
+  flex-shrink: 0;
+  width: 1px;
+  margin: 4px 0;
+  background: var(--border);
 }
 
 /* The small ones, for a filter inside a card (the clients of Nueva ruta). */
