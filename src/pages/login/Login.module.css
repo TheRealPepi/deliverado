@@ -3,35 +3,34 @@
   place-items: center;
   min-height: 100dvh;
   padding: 24px 16px;
-  background:
-    radial-gradient(circle at 20% 0%, rgb(111 224 172 / 0.25), transparent 45%),
-    linear-gradient(180deg, var(--green-900) 0 38%, var(--bg) 38%);
+  background: radial-gradient(120% 60% at 50% 0%, var(--green-50), var(--bg) 70%);
 }
 
 .card {
   width: 100%;
-  max-width: 400px;
-  padding: 36px 28px 28px;
+  max-width: 380px;
+  padding: 40px 28px 28px;
   text-align: center;
   display: grid;
-  gap: 4px;
   justify-items: center;
 }
 
 .logo img {
-  width: 56px;
-  height: 56px;
-  margin-bottom: 12px;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgb(2 102 76 / 0.25);
 }
 
 .title {
   margin: 0;
-  font-size: 22px;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
-  margin: 4px 0 24px;
+  margin: 6px 0 28px;
   color: var(--muted);
 }
 
@@ -40,7 +39,7 @@
 }
 
 .footnote {
-  margin: 16px 0 0;
+  margin: 20px 0 0;
   font-size: 13px;
   color: var(--muted);
 }

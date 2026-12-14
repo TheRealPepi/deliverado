@@ -25,9 +25,11 @@ const photo = (text: string): StoredPhoto => ({
 });
 const STOREFRONT = photo("fachada");
 const CARD = photo("tarjeta");
+const QUOTE = photo("cotizacion");
 const NAMES = new Map([
   [STOREFRONT, "fachada"],
   [CARD, "tarjeta"],
+  [QUOTE, "cotizacion"],
 ]);
 
 const REPORT: ReportDraft = {
@@ -58,7 +60,9 @@ function phone(...visits: LocalVisit[]) {
       log.push(args.leftAt === undefined ? "record" : "record left");
     },
     report: async (args) => {
-      log.push(`report ${[args.storefrontPhotoId, args.cardPhotoId].filter(Boolean).join(" ")}`);
+      log.push(
+        `report ${[args.storefrontPhotoId, args.cardPhotoId, args.resultPhotoId].filter(Boolean).join(" ")}`,
+      );
     },
     uploadPhoto: async (p) => {
       log.push(`photo ${NAMES.get(p)}`);
@@ -104,6 +108,20 @@ test("only what the server is missing is sent", async () => {
   const one = phone(noCard);
   await uploadVisit(noCard, one.to);
   expect(one.log).toEqual(["record left", "photo fachada", "report id-fachada"]);
+
+  // The photo of what they asked a quote for goes up last, with the others'.
+  const quote = leave(
+    saveReport(arrived(), REPORT, { storefront: { photo: STOREFRONT }, result: { photo: QUOTE } }, LEFT),
+    LEFT,
+  );
+  const withQuote = phone(quote);
+  await uploadVisit(quote, withQuote.to);
+  expect(withQuote.log).toEqual([
+    "record left",
+    "photo fachada",
+    "photo cotizacion",
+    "report id-fachada id-cotizacion",
+  ]);
 });
 
 test("an upload cut short goes on from where it was", async () => {

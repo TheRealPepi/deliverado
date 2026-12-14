@@ -309,6 +309,11 @@ test("the report goes up with the clock, the photos' ids and only its result's a
   });
   const noCard = { ...uploaded, uploads: { storefront: uploaded.uploads!.storefront } };
   expect(visitReportArgs(noCard)).not.toHaveProperty("cardPhotoId");
+  expect(visitReportArgs(uploaded)).not.toHaveProperty("resultPhotoId");
+  const quote = { photo: bytes("c"), photoId: storageId("s3") };
+  const withQuote = { ...uploaded, uploads: { ...uploaded.uploads!, result: quote } };
+  expect(visitReportArgs(withQuote)).toMatchObject({ resultPhotoId: "s3" });
+  expect(withoutUploads(withQuote.uploads)?.result).toEqual({ photo: quote.photo });
   // Someone picked from the client's saved people goes with who they are
   // there; someone typed goes as before the list existed.
   expect(visitReportArgs(uploaded)).not.toHaveProperty("contactId");
@@ -320,6 +325,9 @@ test("the report goes up with the clock, the photos' ids and only its result's a
   expect(visitReportArgs({ ...uploaded, result: "pedido" })).toMatchObject({ orderAmount: 1800.5 });
   const no = visitReportArgs({ ...uploaded, result: "no_interesado" });
   expect(no).toMatchObject({ rejectionReason: "precio" });
+  expect(no.rejectionNote).toBeUndefined();
+  const other = { ...uploaded, result: "no_interesado", rejectionReason: "otro", rejectionNote: " Cierra " } as const;
+  expect(visitReportArgs(other)).toMatchObject({ rejectionReason: "otro", rejectionNote: "Cierra" });
   expect(no.orderAmount).toBeUndefined();
   expect(no.nextStep).toBeUndefined();
   expect(no.followUpOn).toBeUndefined();

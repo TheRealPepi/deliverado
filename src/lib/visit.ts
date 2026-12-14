@@ -123,8 +123,13 @@ export const NEXT_STEPS: Record<Exclude<VisitResult, "no_interesado">, string[]>
   pedido: ["Entregar pedido", "Confirmar pedido", "Llamar"],
   cotizacion: ["Enviar cotización", "Llamar", "Volver a visitar"],
   muestra: ["Preguntar por la muestra", "Volver a visitar", "Llamar"],
-  volver: ["Volver a visitar", "Llamar", "Enviar información"],
+  // Nothing to pick: they write what they'll do when they go back.
+  volver: [],
 };
+
+/** What the photo of a result is of (`needsResultPhoto`), as the office reads it. */
+export const visitResultPhotoCaption = (result: VisitResult) =>
+  result === "muestra" ? "Muestra dejada" : "Lo que pidió cotizar";
 
 /** Days from the visit to the follow-up. */
 export const FOLLOW_UP_IN = [

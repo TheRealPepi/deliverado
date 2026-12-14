@@ -231,7 +231,51 @@ test("each result asks for its own data and keeps nothing else", async () => {
     expect(visit.orderAmount).toBeUndefined();
     expect(visit.nextStep).toBeUndefined();
     expect(visit.followUpOn).toBeUndefined();
+    expect(visit.rejectionNote).toBeUndefined();
   }
+  const other = await saved({
+    result: "no_interesado",
+    rejectionReason: "otro",
+    rejectionNote: "  cierra   el negocio ",
+    nextStep: undefined,
+    followUpOn: undefined,
+  });
+  expect(other).toMatchObject({ rejectionReason: "otro", rejectionNote: "cierra el negocio" });
+  await expect(
+    create({ result: "no_interesado", rejectionReason: "otro", rejectionNote: "x".repeat(201) }),
+  ).rejects.toThrow("demasiado largo");
+});
+
+test("a quote request or a sample left keeps the photo of what it was about", async () => {
+  const { t, asSales, photo, visitArgs } = await setupVisits();
+  const saved = async (overrides: Parameters<typeof visitArgs>[0]) => {
+    const id = await asSales.mutation(api.visits.report, await visitArgs(overrides));
+    return (await t.run(async (ctx) => await ctx.db.get(id)))!;
+  };
+
+  const resultPhotoId = await photo();
+  const quote = await saved({ result: "cotizacion", resultPhotoId });
+  expect(quote.resultPhotoId).toBe(resultPhotoId);
+  const visit = await asSales.query(api.visits.get, { id: quote._id });
+  expect(visit?.resultPhotoUrl).toEqual(expect.any(String));
+
+  const sample = await saved({ result: "muestra", resultPhotoId: await photo() });
+  expect(sample.resultPhotoId).toBeDefined();
+
+  // Reports saved on the phone before the photo was asked for still go in.
+  const before = await saved({ result: "cotizacion" });
+  expect(before.resultPhotoId).toBeUndefined();
+
+  // One left from a result they then changed isn't kept.
+  const back = await saved({ result: "volver", resultPhotoId: await photo() });
+  expect(back.resultPhotoId).toBeUndefined();
+
+  // One that didn't get there is refused, like the others.
+  const lost = await photo();
+  await t.run(async (ctx) => await ctx.storage.delete(lost));
+  await expect(
+    asSales.mutation(api.visits.report, await visitArgs({ result: "muestra", resultPhotoId: lost })),
+  ).rejects.toThrow("no se subió");
 });
 
 test("arriving starts a visit the office sees at once, and leaving ends it", async () => {

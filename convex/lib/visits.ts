@@ -36,12 +36,21 @@ export type VisitRejection = (typeof VISIT_REJECTIONS)[number];
 export const MAX_CONTACT_NAME = 80;
 export const MAX_CONTACT_ROLE = 60;
 export const MAX_NEXT_STEP = 200;
+export const MAX_REJECTION_NOTE = 200;
 const MAX_ORDER_AMOUNT = 1_000_000_000;
 
 type VisitContact = { name: string; role: string; whatsapp: string };
 
 /** A visit that ended in "no interesado" has nothing to follow up. */
 export const needsFollowUp = (result: VisitResult) => result !== "no_interesado";
+
+/**
+ * A quote request or a sample left behind comes with a photo of what it was
+ * about. The phone asks for it; the server keeps it but doesn't demand it,
+ * since reports saved before this was asked may still be waiting to upload.
+ */
+export const needsResultPhoto = (result: VisitResult) =>
+  result === "cotizacion" || result === "muestra";
 
 /** What is wrong with who they spoke with, or null. */
 export function contactProblem(contact: VisitContact, phoneCountryCode: string): string | null {
@@ -64,6 +73,7 @@ export function resultProblem(visit: {
   result: VisitResult | undefined;
   orderAmount?: number;
   rejectionReason?: VisitRejection;
+  rejectionNote?: string;
 }): string | null {
   if (!visit.result) return "Elige el resultado de la visita.";
   if (visit.result === "pedido") {
@@ -75,6 +85,15 @@ export function resultProblem(visit: {
   }
   if (visit.result === "no_interesado" && !visit.rejectionReason) {
     return "Elige por qué no le interesó.";
+  }
+  // Asked for by the phone when the reason is "otro"; here only bounded, for
+  // the same reason as the result photo (`needsResultPhoto`).
+  if (
+    visit.result === "no_interesado" &&
+    visit.rejectionReason === "otro" &&
+    cleanText(visit.rejectionNote ?? "").length > MAX_REJECTION_NOTE
+  ) {
+    return "El motivo es demasiado largo.";
   }
   return null;
 }
@@ -106,6 +125,7 @@ export function reportProblem(
     result: VisitResult | undefined;
     orderAmount?: number;
     rejectionReason?: VisitRejection;
+    rejectionNote?: string;
     nextStep?: string;
     followUpOn?: string;
     /** Day of the visit, "YYYY-MM-DD" in the company's time. */
@@ -219,12 +239,14 @@ export function visitStatus(visit: VisitProgress, now: number): VisitStatus {
 
 /**
  * What a visit keeps of what depends on its result: the amount only for an
- * order, the reason only when not interested, the follow-up for all the others.
+ * order, the reason only when not interested (in words only for "otro"), the
+ * follow-up for all the others.
  */
 export function resultFields(visit: {
   result: VisitResult;
   orderAmount?: number;
   rejectionReason?: VisitRejection;
+  rejectionNote?: string;
   nextStep?: string;
   followUpOn?: string;
 }) {
@@ -235,6 +257,10 @@ export function resultFields(visit: {
         ? Math.round(visit.orderAmount * 100) / 100
         : undefined,
     rejectionReason: visit.result === "no_interesado" ? visit.rejectionReason : undefined,
+    rejectionNote:
+      visit.result === "no_interesado" && visit.rejectionReason === "otro"
+        ? cleanText(visit.rejectionNote ?? "") || undefined
+        : undefined,
     nextStep: followUp ? cleanText(visit.nextStep ?? "") || undefined : undefined,
     followUpOn: followUp ? visit.followUpOn || undefined : undefined,
   };

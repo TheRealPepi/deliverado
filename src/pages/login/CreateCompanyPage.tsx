@@ -36,7 +36,7 @@ export function CreateCompanyPage({ email }: { email: string | null }) {
     <main className={styles.page}>
       <div className={`card ${styles.card}`}>
         <div className={styles.logo} aria-hidden="true">
-          <img src="/favicon.svg" alt="" />
+          <img src="/app-icon.svg" alt="" />
         </div>
         <h1 className={styles.title}>Crea tu empresa</h1>
         <p className={styles.subtitle}>

@@ -8,8 +8,10 @@ import {
   contactProblem,
   followUpProblem,
   needsFollowUp,
+  needsResultPhoto,
   resultProblem,
 } from "../../convex/lib/visits";
+import { cleanText } from "../../convex/lib/text";
 import { parseAmount, visitTypeFor, type VisitType } from "./visit";
 import type { CheckIn, LocalVisit, ReportDraft } from "./localVisit";
 
@@ -140,11 +142,25 @@ export function visitStepProblem(
         (d.photos.card || context.cardOnFile ? null : "Toma la foto de la tarjeta de presentación.")
       );
     case "result":
-      return resultProblem({
-        result: d.result,
-        orderAmount: parseAmount(d.orderAmount),
-        rejectionReason: d.rejectionReason,
-      });
+      return (
+        resultProblem({
+          result: d.result,
+          orderAmount: parseAmount(d.orderAmount),
+          rejectionReason: d.rejectionReason,
+          rejectionNote: d.rejectionNote,
+        }) ??
+        // Asked for here only: the server takes reports saved before they were.
+        (d.result && needsResultPhoto(d.result) && !d.photos.result
+          ? d.result === "cotizacion"
+            ? "Toma la foto de lo que pidió cotizar."
+            : "Toma la foto de la muestra que dejaste."
+          : null) ??
+        (d.result === "no_interesado" &&
+        d.rejectionReason === "otro" &&
+        !cleanText(d.rejectionNote ?? "")
+          ? "Escribe por qué no le interesó."
+          : null)
+      );
     case "next":
       return followUpProblem(
         { result: d.result, nextStep: d.nextStep, followUpOn: d.followUpOn },

@@ -177,7 +177,14 @@ export function VisitWizard({
         />
       )}
 
-      {step.key === "result" && <ResultStep value={visit} onChange={patch} />}
+      {step.key === "result" && (
+        <ResultStep
+          value={visit}
+          onChange={patch}
+          photo={visit.photos.result}
+          onPhoto={(result) => patch({ photos: { ...visit.photos, result } })}
+        />
+      )}
 
       {step.key === "next" && visit.result && visit.result !== "no_interesado" && (
         <NextStep

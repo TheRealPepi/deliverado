@@ -15,6 +15,7 @@ import {
   VISIT_REJECTION_LABEL,
   VISIT_TYPE_LABEL,
   visitDurationLabel,
+  visitResultPhotoCaption,
 } from "../lib/visit";
 import base from "./DeliveryPage.module.css";
 import styles from "./VisitPage.module.css";
@@ -55,6 +56,10 @@ export function VisitPage({ home }: { home: string }) {
     { caption: "Fachada", url: visit.storefrontPhotoUrl },
     // Only when one was taken: the card is optional.
     ...(visit.cardPhotoUrl ? [{ caption: "Tarjeta de presentación", url: visit.cardPhotoUrl }] : []),
+    // Of what they asked a quote for, or of the sample left; missing in older reports.
+    ...(visit.resultPhotoUrl && visit.result
+      ? [{ caption: visitResultPhotoCaption(visit.result), url: visit.resultPhotoUrl }]
+      : []),
   ];
   const noReport = discarded ? "La visita se canceló sin reporte." : "Sin reporte todavía.";
   // Of one they haven't left, as far as anyone knows: "en visita", "salida sin registrar".
@@ -107,6 +112,7 @@ export function VisitPage({ home }: { home: string }) {
           {visit.rejectionReason && (
             <span className={styles.reason}>
               Motivo: {VISIT_REJECTION_LABEL[visit.rejectionReason]}
+              {visit.rejectionNote ? `: ${visit.rejectionNote}` : ""}
             </span>
           )}
         </div>

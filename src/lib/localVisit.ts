@@ -52,7 +52,7 @@ export type LocalVisit = ReportDraft & {
   /** When the report was saved, with "Terminar visita". From then on it can't be edited. */
   reportSavedAt?: number;
   /** The report's photos as they'll be uploaded, from `reportSavedAt` until they're up. */
-  uploads?: { storefront: OutboxPhoto; card?: OutboxPhoto };
+  uploads?: { storefront: OutboxPhoto; card?: OutboxPhoto; result?: OutboxPhoto };
 
   /** The clock (`factsKey`) as the server last confirmed it. */
   sentFacts?: string;
@@ -67,9 +67,10 @@ export type ReportDraft = {
   step: VisitStepKey;
   /**
    * Kept only until the report is saved (see `uploads`). The storefront is the
-   * check-in's: the visit starts with it.
+   * check-in's: the visit starts with it. `result` is of what they asked a
+   * quote for, or of the sample left (`needsResultPhoto`).
    */
-  photos: { storefront?: Blob; card?: Blob };
+  photos: { storefront?: Blob; card?: Blob; result?: Blob };
   contact: { name: string; role: string; whatsapp: string };
   /**
    * Which of the client's saved people `contact` is, when they picked one from
@@ -81,6 +82,8 @@ export type ReportDraft = {
   /** As typed. */
   orderAmount: string;
   rejectionReason?: VisitRejection;
+  /** The reason in their words, when it is "otro". Missing in drafts from before it was asked. */
+  rejectionNote?: string;
   nextStep: string;
   /** "YYYY-MM-DD", or empty. */
   followUpOn: string;
@@ -282,6 +285,7 @@ export function visitReportArgs(v: LocalVisit): ReportArgs {
     clientName: v.clientName,
     storefrontPhotoId: v.uploads!.storefront.photoId!,
     ...(v.uploads!.card ? { cardPhotoId: v.uploads!.card.photoId! } : {}),
+    ...(v.uploads!.result ? { resultPhotoId: v.uploads!.result.photoId! } : {}),
     contact: { ...v.contact },
     ...(v.contactId ? { contactId: v.contactId } : {}),
     result: v.result!,
@@ -296,6 +300,7 @@ export function withoutUploads(uploads: LocalVisit["uploads"]): LocalVisit["uplo
     uploads && {
       storefront: { photo: uploads.storefront.photo },
       ...(uploads.card ? { card: { photo: uploads.card.photo } } : {}),
+      ...(uploads.result ? { result: { photo: uploads.result.photo } } : {}),
     }
   );
 }

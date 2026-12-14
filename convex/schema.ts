@@ -437,6 +437,12 @@ export default defineSchema({
     orderAmount: v.optional(v.number()),
     // Only with "no_interesado".
     rejectionReason: v.optional(visitRejection),
+    // Only with "no_interesado" and "otro": the reason, in their words.
+    rejectionNote: v.optional(v.string()),
+    // Only with "cotizacion" (what they asked a quote for) or "muestra" (the
+    // sample left with them). Asked for by the phone; missing from reports
+    // saved before it was.
+    resultPhotoId: v.optional(v.id("_storage")),
     // What comes next and the day to do it ("YYYY-MM-DD", in the company's
     // time). Both set, except with "no_interesado".
     nextStep: v.optional(v.string()),

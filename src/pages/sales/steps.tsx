@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { MAX_NEXT_STEP, needsFollowUp } from "../../../convex/lib/visits";
+import {
+  MAX_NEXT_STEP,
+  MAX_REJECTION_NOTE,
+  needsFollowUp,
+  needsResultPhoto,
+} from "../../../convex/lib/visits";
 import { Chips } from "../../components/Chips";
 import { ColorChoices } from "../../components/ColorChoices";
 import { ContactPicker } from "../../components/ContactPicker";
@@ -24,6 +29,7 @@ import {
   VISIT_RESULT_META,
   VISIT_RESULTS,
   VISIT_TYPE_LABEL,
+  visitResultPhotoCaption,
   visitResultStyle,
   type VisitResult,
 } from "../../lib/visit";
@@ -179,15 +185,28 @@ const REJECTION_OPTIONS = VISIT_REJECTIONS.map((value) => ({
   label: VISIT_REJECTION_LABEL[value],
 }));
 
-type ResultValue = Pick<ReportDraft, "result" | "orderAmount" | "rejectionReason">;
+type ResultValue = Pick<ReportDraft, "result" | "orderAmount" | "rejectionReason" | "rejectionNote">;
+
+/** What the photo a result asks for is of (`needsResultPhoto`). */
+const RESULT_PHOTO: Record<"cotizacion" | "muestra", { label: string; button: string }> = {
+  cotizacion: { label: "¿Qué pidió cotizar?", button: "Tomar foto de lo que pidió" },
+  muestra: { label: "Muestra que dejaste", button: "Tomar foto de la muestra" },
+};
 
 export function ResultStep({
   value,
   onChange,
+  photo,
+  onPhoto,
 }: {
   value: ResultValue;
   onChange: (changes: Partial<ResultValue>) => void;
+  /** Of what they asked a quote for, or of the sample left. */
+  photo: Blob | undefined;
+  onPhoto: (photo: Blob) => void;
 }) {
+  const photoFor =
+    value.result === "cotizacion" || value.result === "muestra" ? RESULT_PHOTO[value.result] : null;
   return (
     <div className={shared.fields}>
       <ColorChoices
@@ -222,6 +241,32 @@ export function ResultStep({
             value={value.rejectionReason}
             onChange={(rejectionReason) => onChange({ rejectionReason })}
           />
+          {value.rejectionReason === "otro" && (
+            <input
+              className="input"
+              placeholder="¿Por qué?"
+              aria-label="Motivo"
+              value={value.rejectionNote ?? ""}
+              onChange={(e) => onChange({ rejectionNote: e.target.value })}
+              maxLength={MAX_REJECTION_NOTE}
+              autoComplete="off"
+              enterKeyHint="done"
+              autoFocus
+            />
+          )}
+        </div>
+      )}
+
+      {photoFor && (
+        <div className={shared.field}>
+          <span className="label">{photoFor.label}</span>
+          <PhotoCapture
+            compact
+            alt={visitResultPhotoCaption(value.result!)}
+            label={photoFor.button}
+            value={photo}
+            onChange={onPhoto}
+          />
         </div>
       )}
     </div>
@@ -246,19 +291,22 @@ export function NextStep({
 }) {
   const today = isoDate();
   const days = FOLLOW_UP_IN.map((o) => ({ value: shiftDays(today, o.days), label: o.label }));
+  const suggestions = NEXT_STEPS[result];
   return (
     <div className={shared.fields}>
       <div className={shared.field}>
         <span className="label">¿Qué sigue?</span>
-        <Chips
-          label="Próximo paso"
-          options={NEXT_STEPS[result].map((step) => ({ value: step, label: step }))}
-          value={value.nextStep}
-          onChange={(nextStep) => onChange({ nextStep })}
-        />
+        {suggestions.length > 0 && (
+          <Chips
+            label="Próximo paso"
+            options={suggestions.map((step) => ({ value: step, label: step }))}
+            value={value.nextStep}
+            onChange={(nextStep) => onChange({ nextStep })}
+          />
+        )}
         <input
           className="input"
-          placeholder="O escríbelo"
+          placeholder={suggestions.length > 0 ? "O escríbelo" : "¿Qué vas a hacer?"}
           aria-label="Próximo paso"
           value={value.nextStep}
           onChange={(e) => onChange({ nextStep: e.target.value })}
@@ -348,7 +396,12 @@ export function FinishStep({
         {draft.result ? <VisitResultBadge result={draft.result} /> : "—"}
         {draft.result === "pedido" && amount !== undefined && <strong>{formatAmount(amount)}</strong>}
         {draft.result === "no_interesado" && draft.rejectionReason && (
-          <span className={shared.muted}>{VISIT_REJECTION_LABEL[draft.rejectionReason]}</span>
+          <span className={shared.muted}>
+            {VISIT_REJECTION_LABEL[draft.rejectionReason]}
+            {draft.rejectionReason === "otro" && draft.rejectionNote?.trim()
+              ? `: ${draft.rejectionNote.trim()}`
+              : ""}
+          </span>
         )}
       </ReviewRow>
       {draft.result && needsFollowUp(draft.result) && (
@@ -365,6 +418,9 @@ export function FinishStep({
         <div className={shared.thumbs}>
           <Thumb blob={draft.photos.storefront} label="Fachada" />
           {draft.photos.card && <Thumb blob={draft.photos.card} label="Tarjeta" />}
+          {draft.result && needsResultPhoto(draft.result) && draft.photos.result && (
+            <Thumb blob={draft.photos.result} label={draft.result === "cotizacion" ? "Cotización" : "Muestra"} />
+          )}
         </div>
       </ReviewRow>
     </div>

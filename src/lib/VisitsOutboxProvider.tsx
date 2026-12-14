@@ -1,6 +1,7 @@
 import { useMutation } from "convex/react";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
+import { needsResultPhoto } from "../../convex/lib/visits";
 import { errorMessage } from "./errors";
 import type { LatLng } from "./draft";
 import {
@@ -183,6 +184,10 @@ export function VisitsOutboxProvider({ me, children }: { me: Me; children: React
       const uploads = {
         storefront: { photo: await photoBytes(report.photos.storefront!) },
         ...(report.photos.card ? { card: { photo: await photoBytes(report.photos.card) } } : {}),
+        // Not one left from a result they then changed.
+        ...(report.result && needsResultPhoto(report.result) && report.photos.result
+          ? { result: { photo: await photoBytes(report.photos.result) } }
+          : {}),
       };
       await write(id, (v) =>
         saveReport(leftLocation ? withLeftLocation(v, leftLocation) : v, report, uploads, Date.now()),

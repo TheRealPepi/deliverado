@@ -15,7 +15,11 @@ const CONTEXT = { phoneCountryCode: "52", visitDay: "2026-12-07" };
 /** A report with every step answered but where they are, which is the visit's. */
 const complete = (changes: Partial<ReportDraft> = {}): ReportDraft => ({
   ...emptyReport(),
-  photos: { storefront: new Blob(["fachada"]), card: new Blob(["tarjeta"]) },
+  photos: {
+    storefront: new Blob(["fachada"]),
+    card: new Blob(["tarjeta"]),
+    result: new Blob(["lo que pidió"]),
+  },
   contact: { name: "Ana López", role: "Compras", whatsapp: "987 123 4567" },
   result: "cotizacion",
   nextStep: "Enviar cotización",
@@ -122,6 +126,22 @@ test("each step asks for its own data", () => {
   expect(valid("result", complete({ result: "pedido", orderAmount: "1,800.50" }))).toBe(true);
   expect(valid("result", complete({ result: "no_interesado" }))).toBe(false);
   expect(valid("result", complete({ result: "no_interesado", rejectionReason: "precio" }))).toBe(true);
+  // "Otro" asks for the reason in their words.
+  const other = complete({ result: "no_interesado", rejectionReason: "otro" });
+  expect(visitStepProblem("result", other, CONTEXT)).toContain("por qué no le interesó");
+  expect(valid("result", { ...other, rejectionNote: "  " })).toBe(false);
+  expect(valid("result", { ...other, rejectionNote: "Cierra el negocio" })).toBe(true);
+  expect(valid("result", { ...other, rejectionNote: "x".repeat(201) })).toBe(false);
+  // A quote request and a sample left come with a photo of what it was about.
+  const noPhoto = { storefront: FACHADA };
+  expect(visitStepProblem("result", complete({ photos: noPhoto }), CONTEXT)).toContain("pidió cotizar");
+  expect(visitStepProblem("result", complete({ result: "muestra", photos: noPhoto }), CONTEXT)).toContain(
+    "muestra",
+  );
+  expect(valid("result", complete({ result: "muestra" }))).toBe(true);
+  // The others don't.
+  expect(valid("result", complete({ result: "volver", photos: noPhoto }))).toBe(true);
+  expect(valid("result", complete({ result: "pedido", orderAmount: "10", photos: noPhoto }))).toBe(true);
 
   expect(valid("next", complete({ nextStep: "" }))).toBe(false);
   expect(valid("next", complete({ followUpOn: "" }))).toBe(false);
@@ -142,7 +162,13 @@ test("the report can only be saved with every step done", () => {
   expect(visitStepProblem("finish", located(), owed)).toBeNull();
   expect(visitStepProblem("finish", located({ followUpOn: "" }), CONTEXT)).toContain("fecha de seguimiento");
   // Without interest the follow-up isn't asked for, even with nothing in it.
-  const no = located({ result: "no_interesado", rejectionReason: "otro", nextStep: "", followUpOn: "" });
+  const no = located({
+    result: "no_interesado",
+    rejectionReason: "otro",
+    rejectionNote: "Cierra el negocio",
+    nextStep: "",
+    followUpOn: "",
+  });
   expect(visitStepProblem("finish", no, CONTEXT)).toBeNull();
   // What the first problem is follows the order of the steps.
   const noContact = { name: "", role: "", whatsapp: "" };

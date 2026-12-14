@@ -10,6 +10,7 @@ import { cleanName, cleanPhone, cleanText } from "./lib/text";
 import {
   isVisitOpen,
   mergeVisitFacts,
+  needsResultPhoto,
   reportProblem,
   resultFields,
   timeAfterArrival,
@@ -196,6 +197,9 @@ export const report = mutation({
     result: visitResult,
     orderAmount: v.optional(v.number()),
     rejectionReason: v.optional(visitRejection),
+    rejectionNote: v.optional(v.string()),
+    /** Of what they asked a quote for, or of the sample left (`needsResultPhoto`). */
+    resultPhotoId: v.optional(v.id("_storage")),
     nextStep: v.optional(v.string()),
     followUpOn: v.optional(v.string()),
   },
@@ -215,7 +219,8 @@ export const report = mutation({
     );
     if (problem) throw new ConvexError(problem);
 
-    for (const photoId of [args.storefrontPhotoId, args.cardPhotoId]) {
+    const resultPhotoId = needsResultPhoto(args.result) ? args.resultPhotoId : undefined;
+    for (const photoId of [args.storefrontPhotoId, args.cardPhotoId, resultPhotoId]) {
       if (photoId && (await ctx.db.system.get(photoId)) === null) {
         throw new ConvexError("Una de las fotos no se subió correctamente. Inténtalo de nuevo.");
       }
@@ -249,6 +254,7 @@ export const report = mutation({
       },
       result: args.result,
       ...resultFields(args),
+      resultPhotoId,
     });
     // For the next visit or delivery there to pick them instead of typing them.
     await saveVisitContact(ctx, (await getOwned(ctx, companyId, visit._id))!, args.contactId);
@@ -325,8 +331,10 @@ export const get = query({
         ? await ctx.storage.getUrl(visit.storefrontPhotoId)
         : null,
       cardPhotoUrl: visit.cardPhotoId ? await ctx.storage.getUrl(visit.cardPhotoId) : null,
+      resultPhotoUrl: visit.resultPhotoId ? await ctx.storage.getUrl(visit.resultPhotoId) : null,
       contact: visit.contact ? { ...visit.contact, whatsapp: visit.contact.whatsapp ?? null } : null,
       rejectionReason: visit.rejectionReason ?? null,
+      rejectionNote: visit.rejectionNote ?? null,
       nextStep: visit.nextStep ?? null,
     };
   },

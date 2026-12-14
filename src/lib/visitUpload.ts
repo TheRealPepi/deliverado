@@ -43,6 +43,11 @@ export async function uploadVisit(visit: LocalVisit, to: VisitUploader): Promise
     uploads = { ...uploads, card: { ...uploads.card, photoId } };
     await to.update(visit.id, (v) => ({ ...v, uploads }));
   }
+  if (uploads.result && !uploads.result.photoId) {
+    const photoId = await to.uploadPhoto(uploads.result.photo);
+    uploads = { ...uploads, result: { ...uploads.result, photoId } };
+    await to.update(visit.id, (v) => ({ ...v, uploads }));
+  }
   await to.report(visitReportArgs({ ...visit, uploads }));
   // The photos are on the server now: no need to keep them here.
   await to.update(visit.id, (v) => ({ ...v, reportSent: true, uploads: undefined, sentFacts }));

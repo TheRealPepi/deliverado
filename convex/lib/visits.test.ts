@@ -4,6 +4,7 @@ import {
   contactProblem,
   followUpProblem,
   needsFollowUp,
+  needsResultPhoto,
   resultFields,
   departureUnrecorded,
   isVisitOpen,
@@ -12,6 +13,7 @@ import {
   resultProblem,
   STALE_AFTER_MS,
   visitStatus,
+  VISIT_RESULTS,
 } from "./visits";
 
 const CONTACT = { name: "Ana López", role: "Compras", whatsapp: "987 123 4567" };
@@ -39,6 +41,16 @@ test("an order needs its amount, and not being interested needs the reason", () 
   for (const result of ["cotizacion", "muestra", "volver"] as const) {
     expect(resultProblem({ result })).toBeNull();
   }
+  // "Otro" in their words is the phone's to ask for (reports saved before it
+  // was may still be on their way); here it is only kept short.
+  const other = { result: "no_interesado", rejectionReason: "otro" } as const;
+  expect(resultProblem(other)).toBeNull();
+  expect(resultProblem({ ...other, rejectionNote: "Cierra el negocio" })).toBeNull();
+  expect(resultProblem({ ...other, rejectionNote: "x".repeat(201) })).toContain("demasiado largo");
+});
+
+test("a quote request and a sample left are the results with a photo", () => {
+  expect(VISIT_RESULTS.filter(needsResultPhoto)).toEqual(["cotizacion", "muestra"]);
 });
 
 test("every result but not interested needs a next step and a day for it", () => {
@@ -101,6 +113,15 @@ test("a visit only keeps what its result asks for", () => {
     nextStep: undefined,
     followUpOn: undefined,
   });
+  // The reason in their words, only for "otro".
+  const note = { rejectionNote: "  cierra   el negocio " };
+  expect(resultFields({ ...all, ...note, result: "no_interesado" }).rejectionNote).toBeUndefined();
+  expect(
+    resultFields({ ...all, ...note, result: "no_interesado", rejectionReason: "otro" }).rejectionNote,
+  ).toBe("cierra el negocio");
+  expect(
+    resultFields({ ...all, ...note, result: "cotizacion", rejectionReason: "otro" }).rejectionNote,
+  ).toBeUndefined();
 });
 
 const NOW = 1_800_000_000_000;

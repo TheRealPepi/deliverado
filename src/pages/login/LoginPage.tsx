@@ -22,7 +22,7 @@ export function LoginPage() {
     <main className={styles.page}>
       <div className={`card ${styles.card}`}>
         <div className={styles.logo} aria-hidden="true">
-          <img src="/favicon.svg" alt="" />
+          <img src="/app-icon.svg" alt="" />
         </div>
         <h1 className={styles.title}>{APP_NAME}</h1>
         <p className={styles.subtitle}>Registro de entregas</p>

@@ -63,5 +63,6 @@ export const visitRow = (visit: Doc<"visits">) => ({
   salespersonName: visit.salespersonName,
   contactName: visit.contact?.name ?? null,
   rejectionReason: visit.rejectionReason ?? null,
+  rejectionNote: visit.rejectionNote ?? null,
   nextStep: visit.nextStep ?? null,
 });
