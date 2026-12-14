@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { normalizeKey } from "../../../convex/lib/text";
@@ -12,6 +12,8 @@ import { listLink } from "../../lib/listLink";
 import { NOTIFY_LABEL } from "../../lib/payment";
 import { useNow } from "../../lib/useNow";
 import { useParamUpdater } from "../../lib/useParamUpdater";
+import { NewClientDialog } from "./ClientDialogs";
+import { ImportClientsDialog } from "./ImportClientsDialog";
 import styles from "./ListPage.module.css";
 
 const days = (n: number) => (n === 1 ? "1 día" : `${n} días`);
@@ -22,8 +24,9 @@ const SHORTCUT_DAYS = 365;
 /**
  * The company's clients and prospects, with how active each one is. A row
  * opens the client's page, where everything about it is seen and changed.
+ * The office can also add them by hand or from a file.
  */
-export function ClientsPage() {
+export function ClientsPage({ phoneCountryCode }: { phoneCountryCode: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [params, update] = useParamUpdater();
@@ -31,6 +34,7 @@ export function ClientsPage() {
   const lastVisits = useQuery(api.clients.lastVisits);
   // A client becomes inactive by the clock alone.
   const now = useNow();
+  const [adding, setAdding] = useState<"one" | "file" | null>(null);
 
   const search = params.get("q") ?? "";
   const statusParam = params.get("tipo");
@@ -77,18 +81,36 @@ export function ClientsPage() {
         <div>
           <h1>Clientes</h1>
           <p>
-            Se agregan solos: cuando un chofer registra una entrega a un nombre nuevo o un vendedor
-            reporta una visita a un prospecto. Abre un cliente para ver y editar sus datos.
+            Se agregan solos cuando un chofer registra una entrega a un nombre nuevo o un vendedor
+            reporta una visita a un prospecto, o agrégalos tú, uno por uno o desde un archivo. Abre un
+            cliente para ver y editar sus datos.
           </p>
         </div>
-        <input
-          className={`input ${styles.searchBox}`}
-          type="search"
-          placeholder="Buscar cliente o contacto"
-          value={search}
-          onChange={(e) => update("q", e.target.value)}
-        />
+        <div className={styles.toolbar}>
+          <input
+            className={`input ${styles.searchBox}`}
+            type="search"
+            placeholder="Buscar cliente o contacto"
+            value={search}
+            onChange={(e) => update("q", e.target.value)}
+          />
+          <div className={styles.headingTools}>
+            <button type="button" className="btn btn-ghost" onClick={() => setAdding("file")}>
+              Importar
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => setAdding("one")}>
+              Nuevo cliente
+            </button>
+          </div>
+        </div>
       </div>
+
+      {adding === "one" && (
+        <NewClientDialog onClose={() => setAdding(null)} onCreated={(id) => open(id)} />
+      )}
+      {adding === "file" && (
+        <ImportClientsDialog phoneCountryCode={phoneCountryCode} onClose={() => setAdding(null)} />
+      )}
 
       <CountChips
         className={styles.typeChips}

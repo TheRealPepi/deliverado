@@ -1,3 +1,4 @@
+import type { WithoutSystemFields } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -7,18 +8,16 @@ import { personRow } from "./lib/contacts";
 import { isValidPoint } from "./lib/geo";
 import { deliveredAt, deliveryRow, visitRow } from "./lib/rows";
 import {
-  byName,
-  cleanEmail,
-  cleanName,
-  cleanPhone,
-  cleanText,
-  isEmail,
-  isPhone,
-  MAX_CLIENT_ADDRESS,
-  MAX_CLIENT_NOTES,
-  normalizeKey,
-} from "./lib/text";
-import { MAX_CONTACT_NAME } from "./lib/visits";
+  checkClientFields,
+  checkClientName,
+  checkImportRow,
+  importChanges,
+  importError,
+  MAX_IMPORT_ROWS,
+  notifyError,
+  type Check,
+} from "./lib/clientFields";
+import { byName, cleanName, normalizeKey } from "./lib/text";
 import { notifyChannel } from "./schema";
 
 /** How many of a client's latest deliveries and visits its page lists. */
@@ -29,6 +28,47 @@ const companyClients = (ctx: QueryCtx, companyId: Id<"companies">) =>
     .query("clients")
     .withIndex("by_company_normalized", (q) => q.eq("companyId", companyId))
     .collect();
+
+/** The company's client with this name key (`normalizeKey`), if there is one. */
+const clientByKey = (ctx: QueryCtx, companyId: Id<"companies">, key: string) =>
+  ctx.db
+    .query("clients")
+    .withIndex("by_company_normalized", (q) => q.eq("companyId", companyId).eq("normalizedName", key))
+    .first();
+
+/** The checked value, or the reason it is refused, to the office. */
+function valid<T>(check: Check<T>): T {
+  if (!check.ok) throw new ConvexError(check.error);
+  return check.value;
+}
+
+/** What a client has besides its name and the fields the app keeps. */
+type ClientData = Omit<
+  WithoutSystemFields<Doc<"clients">>,
+  "companyId" | "name" | "normalizedName" | "deliveryCount"
+>;
+
+/**
+ * Adds a client to the company, without deliveries yet. Its empty fields
+ * ("", null or undefined) are left out. `name` and `key` as `checkClientName` gives them.
+ */
+async function insertClient(
+  ctx: MutationCtx,
+  companyId: Id<"companies">,
+  { name, key }: { name: string; key: string },
+  data: { [K in keyof ClientData]?: ClientData[K] | null } = {},
+) {
+  const values = Object.fromEntries(
+    Object.entries(data).filter(([, value]) => value !== undefined && value !== null && value !== ""),
+  ) as ClientData;
+  return await ctx.db.insert("clients", {
+    ...values,
+    companyId,
+    name,
+    normalizedName: key,
+    deliveryCount: 0,
+  });
+}
 
 /** The company's client with this id; refused if it was deleted meanwhile (merged into another). */
 async function requireClient(ctx: QueryCtx, companyId: Id<"companies">, clientId: Id<"clients">) {
@@ -217,20 +257,9 @@ export async function findOrCreateClient(
   const clean = cleanName(name);
   const key = normalizeKey(clean);
   if (!key) throw new ConvexError("Escribe el nombre del cliente.");
-  const existing = await ctx.db
-    .query("clients")
-    .withIndex("by_company_normalized", (q) =>
-      q.eq("companyId", companyId).eq("normalizedName", key),
-    )
-    .first();
+  const existing = await clientByKey(ctx, companyId, key);
   if (existing) return existing;
-  const id = await ctx.db.insert("clients", {
-    companyId,
-    name: clean,
-    normalizedName: key,
-    deliveryCount: 0,
-    ...(prospect ? { prospect: true } : {}),
-  });
+  const id = await insertClient(ctx, companyId, { name: clean, key }, { prospect: prospect || undefined });
   return (await getOwned(ctx, companyId, id))!;
 }
 
@@ -270,12 +299,7 @@ export const rename = mutation({
     const key = normalizeKey(clean);
     if (!key) throw new ConvexError("El nombre no puede estar vacío.");
 
-    const clash = await ctx.db
-      .query("clients")
-      .withIndex("by_company_normalized", (q) =>
-        q.eq("companyId", companyId).eq("normalizedName", key),
-      )
-      .first();
+    const clash = await clientByKey(ctx, companyId, key);
     if (clash && clash._id !== clientId) {
       throw new ConvexError(
         `Ya existe el cliente "${clash.name}". Usa "Fusionar" para unirlos.`,
@@ -284,6 +308,110 @@ export const rename = mutation({
 
     await ctx.db.patch(clientId, { name: clean, normalizedName: key });
     await setClientOfRecords(ctx, clientId, clientId, clean);
+  },
+});
+
+/**
+ * The office adds a client by hand, with what it knows of it: drivers find it
+ * to deliver to it, unless it is a prospect. Returns its id.
+ */
+export const create = mutation({
+  args: {
+    name: v.string(),
+    prospect: v.boolean(),
+    contactName: v.string(),
+    phone: v.string(),
+    address: v.string(),
+    notes: v.string(),
+    email: v.string(),
+    whatsapp: v.string(),
+    creditDays: v.union(v.number(), v.null()),
+    notifyBy: v.union(notifyChannel, v.null()),
+  },
+  handler: async (ctx, args) => {
+    const { companyId } = await requireOffice(ctx);
+    const { phoneCountryCode } = await getCompany(ctx, companyId);
+
+    const named = valid(checkClientName(args.name));
+    const clash = await clientByKey(ctx, companyId, named.key);
+    if (clash) throw new ConvexError(`Ya existe el cliente "${clash.name}".`);
+
+    const fields = valid(checkClientFields(args, phoneCountryCode));
+    const unreachable = notifyError({ ...fields, notifyBy: args.notifyBy });
+    if (unreachable) throw new ConvexError(unreachable);
+
+    return await insertClient(ctx, companyId, named, {
+      ...fields,
+      prospect: args.prospect || undefined,
+      notifyBy: args.notifyBy,
+    });
+  },
+});
+
+/**
+ * Clients from a file (`src/lib/clientImport.ts`). A name that isn't a client
+ * yet is added; one that is, only if the office approved it in the preview
+ * (`approved`), gets what the file says of it and keeps what the file leaves
+ * empty. All or nothing: a row that can't be saved refuses the whole file.
+ */
+export const importBatch = mutation({
+  args: {
+    rows: v.array(
+      v.object({
+        line: v.number(),
+        name: v.string(),
+        prospect: v.optional(v.boolean()),
+        contactName: v.optional(v.string()),
+        phone: v.optional(v.string()),
+        address: v.optional(v.string()),
+        notes: v.optional(v.string()),
+        email: v.optional(v.string()),
+        whatsapp: v.optional(v.string()),
+        creditDays: v.optional(v.number()),
+        notifyBy: v.optional(v.union(notifyChannel, v.literal("none"))),
+      }),
+    ),
+    approved: v.array(v.id("clients")),
+  },
+  handler: async (ctx, args) => {
+    const { companyId } = await requireOffice(ctx);
+    const { phoneCountryCode } = await getCompany(ctx, companyId);
+    if (args.rows.length > MAX_IMPORT_ROWS) {
+      throw new ConvexError(`Importa como máximo ${MAX_IMPORT_ROWS} clientes a la vez.`);
+    }
+
+    // Only ids of the company's clients are ever compared with these.
+    const approved = new Set<string>(args.approved);
+    const seen = new Set<string>();
+    let created = 0;
+    let updated = 0;
+    let skipped = 0;
+    for (const input of args.rows) {
+      const rowError = (message: string) => new ConvexError(`Fila ${input.line}: ${message}`);
+      const checked = checkImportRow(input, phoneCountryCode);
+      if (!checked.ok) throw rowError(checked.error);
+      const row = checked.value;
+      if (seen.has(row.key)) throw rowError("el cliente está repetido en el archivo.");
+      seen.add(row.key);
+
+      const existing = await clientByKey(ctx, companyId, row.key);
+      if (existing && !approved.has(existing._id)) {
+        skipped++;
+        continue;
+      }
+      const changes = importChanges(existing, row);
+      const unreachable = importError(existing, changes);
+      if (unreachable) throw rowError(unreachable);
+
+      if (existing) {
+        if (Object.keys(changes).length > 0) await ctx.db.patch(existing._id, changes);
+        updated++;
+      } else {
+        await insertClient(ctx, companyId, row, changes);
+        created++;
+      }
+    }
+    return { created, updated, skipped };
   },
 });
 
@@ -301,32 +429,15 @@ export const updateBilling = mutation({
     await requireClient(ctx, companyId, args.clientId);
     const { phoneCountryCode } = await getCompany(ctx, companyId);
 
-    const email = cleanEmail(args.email);
-    if (email && !isEmail(email)) throw new ConvexError("El correo no es válido.");
-
-    const whatsapp = cleanPhone(args.whatsapp, phoneCountryCode);
-    if (whatsapp && !isPhone(whatsapp)) {
-      throw new ConvexError(
-        `El número de WhatsApp no es válido. Escríbelo con clave de país, por ejemplo +${phoneCountryCode} 987 123 4567.`,
-      );
-    }
-
-    const { creditDays, notifyBy } = args;
-    if (creditDays !== null && (!Number.isInteger(creditDays) || creditDays < 1 || creditDays > 365)) {
-      throw new ConvexError("Los días de crédito deben ser un número entre 1 y 365.");
-    }
-
-    if (notifyBy !== null) {
-      if (notifyBy !== "whatsapp" && !email) {
-        throw new ConvexError("Escribe el correo del cliente para avisarle por correo.");
-      }
-      if (notifyBy !== "email" && !whatsapp) {
-        throw new ConvexError("Escribe el WhatsApp del cliente para avisarle por WhatsApp.");
-      }
-      if (creditDays === null) {
-        throw new ConvexError("Escribe los días de crédito para saber cuándo vence cada entrega.");
-      }
-    }
+    const { email, whatsapp, creditDays } = valid(
+      checkClientFields(
+        { email: args.email, whatsapp: args.whatsapp, creditDays: args.creditDays },
+        phoneCountryCode,
+      ),
+    );
+    const { notifyBy } = args;
+    const unreachable = notifyError({ email, whatsapp, creditDays, notifyBy });
+    if (unreachable) throw new ConvexError(unreachable);
 
     await ctx.db.patch(args.clientId, {
       email: email || undefined,
@@ -354,28 +465,12 @@ export const updateDetails = mutation({
     await requireClient(ctx, companyId, args.clientId);
     const { phoneCountryCode } = await getCompany(ctx, companyId);
 
-    const contactName = cleanText(args.contactName);
-    if (contactName.length > MAX_CONTACT_NAME) {
-      throw new ConvexError("El nombre del contacto es demasiado largo.");
-    }
-
-    const phone = cleanPhone(args.phone, phoneCountryCode);
-    if (phone && !isPhone(phone)) {
-      throw new ConvexError(
-        `El teléfono no es válido. Escríbelo con 10 dígitos, o con clave de país: +${phoneCountryCode} 987 123 4567.`,
-      );
-    }
-
-    const address = cleanText(args.address);
-    if (address.length > MAX_CLIENT_ADDRESS) {
-      throw new ConvexError("La dirección es demasiado larga.");
-    }
-
-    // Notes keep their line breaks.
-    const notes = args.notes.trim();
-    if (notes.length > MAX_CLIENT_NOTES) {
-      throw new ConvexError(`Las notas son demasiado largas (máximo ${MAX_CLIENT_NOTES} caracteres).`);
-    }
+    const { contactName, phone, address, notes } = valid(
+      checkClientFields(
+        { contactName: args.contactName, phone: args.phone, address: args.address, notes: args.notes },
+        phoneCountryCode,
+      ),
+    );
 
     await ctx.db.patch(args.clientId, {
       contactName: contactName || undefined,

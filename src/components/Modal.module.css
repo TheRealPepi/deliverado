@@ -19,6 +19,10 @@
   box-shadow: var(--shadow-lg);
 }
 
+.wide {
+  max-width: 960px;
+}
+
 .header {
   display: flex;
   align-items: center;

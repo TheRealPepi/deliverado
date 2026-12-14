@@ -42,7 +42,12 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
         // Spanish only needs the Latin font files.
-        globIgnores: ["**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2"],
+        globIgnores: [
+          "**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2",
+          // The spreadsheet library is only for the office's client import and
+          // its template, loaded when used: the phones don't need it offline.
+          "**/exceljs*.js",
+        ],
         navigateFallback: "index.html",
         cleanupOutdatedCaches: true,
         // The PDF library chunk is large; it must be cached too.

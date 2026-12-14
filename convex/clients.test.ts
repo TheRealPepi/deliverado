@@ -469,3 +469,209 @@ test("a salesperson picks from the clients, but the office's pages of them are n
   // And it is theirs alone.
   await expect(asAdmin.query(api.clients.listForVisits, {})).rejects.toThrow("no tiene acceso a las visitas");
 });
+
+test("the office adds a client by hand, with its data, and can't add one twice", async () => {
+  const { asAdmin, asOffice, asDriver, row, driverSees } = await setup();
+  const blank = {
+    prospect: false,
+    contactName: "",
+    phone: "",
+    address: "",
+    notes: "",
+    email: "",
+    whatsapp: "",
+    creditDays: null,
+    notifyBy: null,
+  };
+
+  const clientId = await asOffice.mutation(api.clients.create, {
+    ...blank,
+    name: "  Hotel   Cozumél ",
+    contactName: " Ana López ",
+    phone: "987 123 4567",
+    email: "Pagos@Hotel.mx",
+    creditDays: 30,
+    notifyBy: "email",
+  });
+  expect(await row(clientId)).toMatchObject({
+    name: "HOTEL COZUMÉL",
+    normalizedName: "HOTEL COZUMEL",
+    deliveryCount: 0,
+    contactName: "Ana López",
+    phone: "529871234567",
+    email: "pagos@hotel.mx",
+    creditDays: 30,
+    notifyBy: "email",
+  });
+  const saved = await row(clientId);
+  expect([saved.prospect, saved.whatsapp, saved.address, saved.notes]).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  // A client: the drivers find it.
+  expect(await driverSees()).toEqual(["HOTEL COZUMÉL"]);
+
+  await expect(
+    asAdmin.mutation(api.clients.create, { ...blank, name: "hotel cozumel." }),
+  ).rejects.toThrow('Ya existe el cliente "HOTEL COZUMÉL"');
+  await expect(asAdmin.mutation(api.clients.create, { ...blank, name: " . " })).rejects.toThrow(
+    "Escribe el nombre del cliente",
+  );
+  await expect(
+    asAdmin.mutation(api.clients.create, { ...blank, name: "Tienda", email: "no-es-correo" }),
+  ).rejects.toThrow("El correo no es válido");
+  await expect(
+    asAdmin.mutation(api.clients.create, { ...blank, name: "Tienda", notifyBy: "whatsapp", creditDays: 15 }),
+  ).rejects.toThrow("Escribe el WhatsApp del cliente");
+  await expect(asDriver.mutation(api.clients.create, { ...blank, name: "Tienda" })).rejects.toThrow(
+    "Solo el administrador",
+  );
+
+  // A prospect stays out of the drivers' list.
+  await asAdmin.mutation(api.clients.create, { ...blank, name: "Tienda Sol", prospect: true });
+  expect(await driverSees()).toEqual(["HOTEL COZUMÉL"]);
+});
+
+test("an import adds the new clients and updates only the existing ones the office approved", async () => {
+  const { t, asAdmin, asDriver, row, deliveryArgs } = await setup();
+  const deliveryId = await asDriver.mutation(
+    api.deliveries.create,
+    await deliveryArgs({ clientName: "Hotel Cozumel" }),
+  );
+  const hotelId = (await row(deliveryId)).clientId;
+  await asAdmin.mutation(api.clients.updateDetails, {
+    clientId: hotelId,
+    contactName: "",
+    phone: "",
+    address: "",
+    notes: "Paga los viernes.",
+  });
+  const prospectId = await asAdmin.mutation(api.clients.create, {
+    name: "Tienda Sol",
+    prospect: true,
+    contactName: "",
+    phone: "",
+    address: "",
+    notes: "",
+    email: "",
+    whatsapp: "",
+    creditDays: null,
+    notifyBy: null,
+  });
+
+  const rows = [
+    {
+      line: 2,
+      name: "Restaurante la Choza",
+      email: "pagos@choza.mx",
+      creditDays: 15,
+      notifyBy: "email" as const,
+    },
+    { line: 3, name: "Abarrotes Mary", prospect: true, whatsapp: "987 555 1234" },
+    // The same client, written differently: it already exists.
+    { line: 4, name: "hotel cozumél", contactName: "Ana López", email: "pagos@hotel.mx", prospect: true },
+    { line: 5, name: "TIENDA SOL", prospect: false, address: "Calle 10 Sur" },
+  ];
+  const clients = () => t.run(async (ctx) => await ctx.db.query("clients").collect());
+  const before = { hotel: await row(hotelId), prospect: await row(prospectId) };
+
+  // None approved: only the new ones are added.
+  expect(await asAdmin.mutation(api.clients.importBatch, { rows, approved: [] })).toEqual({
+    created: 2,
+    updated: 0,
+    skipped: 2,
+  });
+  expect(await row(hotelId)).toEqual(before.hotel);
+  expect(await row(prospectId)).toEqual(before.prospect);
+  const added = Object.fromEntries((await clients()).map((c) => [c.name, c]));
+  expect(added["RESTAURANTE LA CHOZA"]).toMatchObject({
+    normalizedName: "RESTAURANTE LA CHOZA",
+    deliveryCount: 0,
+    email: "pagos@choza.mx",
+    creditDays: 15,
+    notifyBy: "email",
+  });
+  expect(added["RESTAURANTE LA CHOZA"].prospect).toBeUndefined();
+  expect(added["ABARROTES MARY"]).toMatchObject({ prospect: true, whatsapp: "529875551234" });
+
+  // Approved: they get what the file says, keep what it leaves empty, and a
+  // client never goes back to being a prospect.
+  expect(
+    await asAdmin.mutation(api.clients.importBatch, {
+      rows: rows.slice(2),
+      approved: [hotelId, prospectId],
+    }),
+  ).toEqual({ created: 0, updated: 2, skipped: 0 });
+  const hotel = await row(hotelId);
+  expect(hotel).toMatchObject({
+    name: "HOTEL COZUMEL",
+    contactName: "Ana López",
+    email: "pagos@hotel.mx",
+    notes: "Paga los viernes.",
+    deliveryCount: 1,
+  });
+  expect(hotel.prospect).toBeUndefined();
+  const shop = await row(prospectId);
+  expect(shop.prospect).toBeUndefined();
+  expect(shop.address).toBe("Calle 10 Sur");
+  expect(await clients()).toHaveLength(4);
+
+  // The reminders are checked with what the client already has: the hotel
+  // has an email now, but no WhatsApp.
+  await asAdmin.mutation(api.clients.importBatch, {
+    rows: [{ line: 2, name: "Hotel Cozumel", creditDays: 30, notifyBy: "email" }],
+    approved: [hotelId],
+  });
+  expect(await row(hotelId)).toMatchObject({ creditDays: 30, notifyBy: "email" });
+  await expect(
+    asAdmin.mutation(api.clients.importBatch, {
+      rows: [{ line: 7, name: "Hotel Cozumel", notifyBy: "ambos" }],
+      approved: [hotelId],
+    }),
+  ).rejects.toThrow("Fila 7: Escribe el WhatsApp del cliente");
+  // "No avisar" stops them.
+  await asAdmin.mutation(api.clients.importBatch, {
+    rows: [{ line: 2, name: "Hotel Cozumel", notifyBy: "none" }],
+    approved: [hotelId],
+  });
+  expect((await row(hotelId)).notifyBy).toBeUndefined();
+  expect((await row(hotelId)).creditDays).toBe(30);
+});
+
+test("an import with a row that can't be saved saves nothing", async () => {
+  const { t, asAdmin, asDriver, asSales } = await setupVisits();
+  const count = async () => (await t.run(async (ctx) => await ctx.db.query("clients").collect())).length;
+
+  await expect(
+    asAdmin.mutation(api.clients.importBatch, {
+      rows: [
+        { line: 2, name: "Restaurante la Choza" },
+        { line: 3, name: "Tienda Sol", email: "pagos@" },
+      ],
+      approved: [],
+    }),
+  ).rejects.toThrow("Fila 3: El correo no es válido");
+  await expect(
+    asAdmin.mutation(api.clients.importBatch, {
+      rows: [
+        { line: 2, name: "Tienda Sol" },
+        { line: 9, name: "tienda  sol" },
+      ],
+      approved: [],
+    }),
+  ).rejects.toThrow("Fila 9: el cliente está repetido");
+  await expect(
+    asAdmin.mutation(api.clients.importBatch, {
+      rows: [{ line: 4, name: "Tienda Sol", creditDays: 0 }],
+      approved: [],
+    }),
+  ).rejects.toThrow("Fila 4: Los días de crédito");
+  for (const caller of [asDriver, asSales]) {
+    await expect(
+      caller.mutation(api.clients.importBatch, { rows: [{ line: 2, name: "Tienda Sol" }], approved: [] }),
+    ).rejects.toThrow("Solo el administrador");
+  }
+  expect(await count()).toBe(0);
+});

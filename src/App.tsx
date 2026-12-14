@@ -141,7 +141,10 @@ function OfficeApp({ me }: { me: Me }) {
         <Route path="empleados" element={<EmployeesPage />} />
         {/* What the tab was called when it only listed the drivers. */}
         <Route path="choferes" element={<Navigate to="/empleados" replace />} />
-        <Route path="clientes" element={<ClientsPage />} />
+        <Route
+          path="clientes"
+          element={<ClientsPage phoneCountryCode={me.company.phoneCountryCode} />}
+        />
         <Route path="clientes/:id" element={<ClientPage />} />
         <Route path="vehiculos" element={<VehiclesPage />} />
         {(manageCompany || manageUsers) && (

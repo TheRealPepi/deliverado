@@ -6,6 +6,9 @@ export const cleanText = (text: string) => text.trim().replace(/\s+/g, " ");
 /** In the order of their names, as Spanish sorts them. */
 export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "es");
 
+/** How long a client's name can be when the office adds it (`clients.create`, an import). */
+export const MAX_CLIENT_NAME = 120;
+
 /** How long what the office writes about a client can be (`clients.updateDetails`). */
 export const MAX_CLIENT_ADDRESS = 200;
 export const MAX_CLIENT_NOTES = 1000;

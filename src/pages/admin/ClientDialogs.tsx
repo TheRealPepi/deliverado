@@ -1,9 +1,15 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { MAX_CLIENT_ADDRESS, MAX_CLIENT_NOTES, normalizeKey } from "../../../convex/lib/text";
+import {
+  MAX_CLIENT_ADDRESS,
+  MAX_CLIENT_NAME,
+  MAX_CLIENT_NOTES,
+  normalizeKey,
+} from "../../../convex/lib/text";
 import { MAX_CONTACT_NAME, MAX_CONTACT_ROLE } from "../../../convex/lib/visits";
 import { Modal } from "../../components/Modal";
 import { formatDay, formatShort, startOfDay } from "../../lib/dates";
@@ -18,6 +24,7 @@ import styles from "./ListPage.module.css";
 
 // What the office does to one client, from its page: rename it, merge it into
 // another, and edit its contact data, its people and its payment reminders.
+// And, from the list, add one by hand (`NewClientDialog`).
 
 export type AdminClient = FunctionReturnType<typeof api.clients.listAdmin>[number];
 
@@ -368,6 +375,41 @@ const CHANNEL_OPTIONS: { value: NotifyChannel | ""; label: string }[] = [
   { value: "ambos", label: "Ambos" },
 ];
 
+/** Choices shown side by side, one of them picked. */
+function Choices<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div className={`${styles.channels} ${className ?? ""}`} role="radiogroup" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={option.value === value}
+            className={`${styles.channel} ${option.value === value ? styles.channelSelected : ""}`}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Contact data, credit days and channel for a client's payment reminders. */
 export function BillingDialog({ client, onClose }: { client: AdminClient; onClose: () => void }) {
   const update = useMutation(api.clients.updateBilling);
@@ -462,25 +504,7 @@ export function BillingDialog({ client, onClose }: { client: AdminClient; onClos
             onChange={(e) => setWhatsapp(e.target.value)}
           />
         </label>
-        <div>
-          <span className="label">Avisar por</span>
-          <div className={styles.channels} role="radiogroup" aria-label="Avisar por">
-            {CHANNEL_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={option.value === notifyBy}
-                className={`${styles.channel} ${
-                  option.value === notifyBy ? styles.channelSelected : ""
-                }`}
-                onClick={() => setNotifyBy(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Choices label="Avisar por" options={CHANNEL_OPTIONS} value={notifyBy} onChange={setNotifyBy} />
         {error && <p className="error-text">{error}</p>}
       </form>
     </Modal>
@@ -554,5 +578,204 @@ export function ReminderHistory({ client }: { client: Pick<AdminClient, "_id" | 
         </ul>
       )}
     </div>
+  );
+}
+
+const TYPE_OPTIONS: { value: "cliente" | "prospecto"; label: string }[] = [
+  { value: "cliente", label: "Cliente" },
+  { value: "prospecto", label: "Prospecto" },
+];
+
+/**
+ * Adds a client by hand, with what the office knows of it. Warns while the
+ * name is typed if the client is there already, written however.
+ */
+export function NewClientDialog({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (clientId: Id<"clients">) => void;
+}) {
+  const create = useMutation(api.clients.create);
+  const clients = useQuery(api.clients.listAdmin);
+  const [name, setName] = useState("");
+  const [type, setType] = useState<"cliente" | "prospecto">("cliente");
+  const [contactName, setContactName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [notes, setNotes] = useState("");
+  const [creditDays, setCreditDays] = useState("");
+  const [email, setEmail] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [notifyBy, setNotifyBy] = useState<NotifyChannel | "">("");
+  const { saving, error, run } = useSave();
+
+  const key = normalizeKey(name);
+  const clash = key ? clients?.find((c) => normalizeKey(c.name) === key) : undefined;
+
+  async function save() {
+    await run(async () => {
+      const clientId = await create({
+        name,
+        prospect: type === "prospecto",
+        contactName,
+        phone,
+        address,
+        notes,
+        email,
+        whatsapp,
+        creditDays: creditDays.trim() === "" ? null : Number(creditDays),
+        notifyBy: notifyBy || null,
+      });
+      onCreated(clientId);
+    });
+  }
+
+  return (
+    <Modal
+      title="Nuevo cliente"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={saving}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="new-client-form"
+            className="btn btn-primary"
+            disabled={saving || !key || clash !== undefined}
+          >
+            Agregar
+          </button>
+        </>
+      }
+    >
+      <form
+        id="new-client-form"
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label>
+          <span className="label">Nombre</span>
+          <input
+            className="input"
+            placeholder="Como lo conocen los choferes"
+            maxLength={MAX_CLIENT_NAME}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+        </label>
+        {clash && (
+          <p className={styles.warning}>
+            Ya existe{" "}
+            <Link to={`/clientes/${clash._id}`}>
+              <strong>{clash.name}</strong>
+            </Link>
+            . Ábrelo para editar sus datos.
+          </p>
+        )}
+        <Choices
+          label="Tipo"
+          options={TYPE_OPTIONS}
+          value={type}
+          onChange={setType}
+          className={styles.twoChoices}
+        />
+        <p className={styles.formIntro}>
+          {type === "cliente"
+            ? "Los choferes lo encuentran al registrar una entrega."
+            : "Solo lo ven los vendedores, hasta su primer pedido o entrega."}
+        </p>
+        <label>
+          <span className="label">Contacto</span>
+          <input
+            className="input"
+            placeholder="Nombre de la persona"
+            maxLength={MAX_CONTACT_NAME}
+            value={contactName}
+            onChange={(e) => setContactName(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">Teléfono</span>
+          <input
+            className="input"
+            type="tel"
+            placeholder="987 123 4567"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">Dirección</span>
+          <input
+            className="input"
+            placeholder="Calle, número, colonia"
+            maxLength={MAX_CLIENT_ADDRESS}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">Notas</span>
+          <textarea
+            className={`input ${styles.notesInput}`}
+            rows={3}
+            placeholder="Horarios, indicaciones para entregar, acuerdos…"
+            maxLength={MAX_CLIENT_NOTES}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </label>
+
+        <h3 className={styles.formSection}>Recordatorios de pago</h3>
+        <p className={styles.formIntro}>
+          Opcional: un aviso una semana antes de la fecha límite de pago de cada entrega a crédito, y
+          otro el día que vence.
+        </p>
+        <label>
+          <span className="label">Días de crédito</span>
+          <input
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={365}
+            step={1}
+            placeholder="Por ejemplo, 30"
+            value={creditDays}
+            onChange={(e) => setCreditDays(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">Correo</span>
+          <input
+            className="input"
+            type="email"
+            placeholder="pagos@cliente.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="label">WhatsApp (con clave de país)</span>
+          <input
+            className="input"
+            type="tel"
+            placeholder="+52 987 123 4567"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
+          />
+        </label>
+        <Choices label="Avisar por" options={CHANNEL_OPTIONS} value={notifyBy} onChange={setNotifyBy} />
+        {error && <p className="error-text">{error}</p>}
+      </form>
+    </Modal>
   );
 }

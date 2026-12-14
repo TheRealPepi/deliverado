@@ -428,3 +428,40 @@ test("each company's reminders only look at its own clients and deliveries", asy
   const others = await dueOn(otherCompanyId, "America/Tijuana");
   expect(others.map((b) => b.deliveryIds)).toEqual([[theirs.deliveryId]]);
 });
+
+test("a company's import only finds and changes its own clients", async () => {
+  const { t, companyId, otherCompanyId, asAdmin, asRivalAdmin } = await setupVisits();
+  const blank = {
+    prospect: false,
+    contactName: "",
+    phone: "",
+    address: "",
+    notes: "",
+    email: "",
+    whatsapp: "",
+    creditDays: null,
+    notifyBy: null,
+  };
+  const ours = await asAdmin.mutation(api.clients.create, { ...blank, name: "Hotel Cozumel", notes: "Nuestro" });
+  const before = await t.run(async (ctx) => await ctx.db.get(ours));
+
+  // Same name, and our id passed as approved: theirs is a new client of theirs.
+  expect(
+    await asRivalAdmin.mutation(api.clients.importBatch, {
+      rows: [{ line: 2, name: "Hotel Cozumel", notes: "Suyo" }],
+      approved: [ours],
+    }),
+  ).toEqual({ created: 1, updated: 0, skipped: 0 });
+  // And the name is free for them by hand too.
+  await asRivalAdmin.mutation(api.clients.create, { ...blank, name: "Tienda Sol" });
+
+  const clients = await t.run(async (ctx) => await ctx.db.query("clients").collect());
+  expect(await t.run(async (ctx) => await ctx.db.get(ours))).toEqual(before);
+  expect(clients.filter((c) => c.companyId === companyId).map((c) => c.notes)).toEqual(["Nuestro"]);
+  expect(
+    clients.filter((c) => c.companyId === otherCompanyId).map((c) => [c.name, c.notes ?? null]),
+  ).toEqual([
+    ["HOTEL COZUMEL", "Suyo"],
+    ["TIENDA SOL", null],
+  ]);
+});

@@ -7,11 +7,14 @@ export function Modal({
   onClose,
   children,
   footer,
+  wide,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer: ReactNode;
+  /** For a table: as wide as the screen allows. */
+  wide?: boolean;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -22,7 +25,7 @@ export function Modal({
   return (
     <div className={styles.backdrop} onClick={onClose}>
       <div
-        className={styles.dialog}
+        className={`${styles.dialog} ${wide ? styles.wide : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

@@ -313,3 +313,194 @@ textarea.notesInput.notesInput {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Clientes: agregar uno o importar un archivo */
+/* The search on the left and the page's actions on the right, under the title. */
+.toolbar {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.headingTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.headingTools :global(.btn) {
+  height: 46px;
+}
+
+.formSection {
+  margin: 8px 0 -6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+}
+
+.warning {
+  margin: -6px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 14px;
+}
+
+.warning a {
+  color: inherit;
+}
+
+/* Two choices (Cliente / Prospecto) instead of the four channels. Doubled to
+   win over `.channels` whichever stylesheet loads last. */
+.twoChoices.twoChoices {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.importStep {
+  display: grid;
+  gap: 8px;
+}
+
+.importStep h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.templateRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  text-align: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dropzone:hover,
+.dropzoneActive {
+  border-color: var(--green-700);
+  background: var(--green-50);
+}
+
+.dropzone[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Hidden but still reachable with the keyboard: the dropzone shows it focused. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.dropzone:focus-within {
+  border-color: var(--green-700);
+  box-shadow: 0 0 0 3px rgb(26 125 103 / 0.15);
+}
+
+.importSummary {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+
+.importWarning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 14px;
+}
+
+.importWarning p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkLabel input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green-700);
+}
+
+.importTableWrap {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: auto;
+  max-height: 55dvh;
+}
+
+.importTable td {
+  vertical-align: top;
+}
+
+.importTable th {
+  position: sticky;
+  top: 0;
+}
+
+.importError td {
+  background: var(--danger-bg);
+}
+
+.importTag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.importNew {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.importExists {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.changeList {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.6;
+}

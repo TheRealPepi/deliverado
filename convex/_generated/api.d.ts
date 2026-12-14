@@ -16,6 +16,7 @@ import type * as crons from "../crons.js";
 import type * as deliveries from "../deliveries.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_clientFields from "../lib/clientFields.js";
 import type * as lib_clientStatus from "../lib/clientStatus.js";
 import type * as lib_contacts from "../lib/contacts.js";
 import type * as lib_dates from "../lib/dates.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   deliveries: typeof deliveries;
   http: typeof http;
   "lib/access": typeof lib_access;
+  "lib/clientFields": typeof lib_clientFields;
   "lib/clientStatus": typeof lib_clientStatus;
   "lib/contacts": typeof lib_contacts;
   "lib/dates": typeof lib_dates;
