@@ -1,16 +1,19 @@
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
-import { lazy, Suspense, useEffect, useMemo } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { CenteredSpinner, FullScreenSpinner } from "./components/Spinner";
+import { APP_NAME } from "./lib/brand";
 import { setTimeZone } from "./lib/dates";
 import { fieldWork, memberFrom, upgradeCachedMe, type Me } from "./lib/me";
 import { clearCache, readCache, writeCache } from "./lib/offlineCache";
 import { clearPhotos } from "./lib/photos";
 import { OutboxProvider } from "./lib/OutboxProvider";
+import { isStandalone } from "./lib/standalone";
 import { useClientContacts } from "./lib/useClientContacts";
 import { useClientList } from "./lib/useClientList";
+import { useDocumentTitle } from "./lib/useDocumentTitle";
 import { useVehicleList } from "./lib/useVehicleList";
 import { useVisitClientList } from "./lib/useVisitClientList";
 import { VisitsOutboxProvider } from "./lib/VisitsOutboxProvider";
@@ -34,6 +37,7 @@ import { CreateCompanyPage } from "./pages/login/CreateCompanyPage";
 import { LoginPage } from "./pages/login/LoginPage";
 import { NoAccessPage } from "./pages/login/NoAccessPage";
 import { UpdateAppPage } from "./pages/login/UpdateAppPage";
+import { LandingPage } from "./pages/public/LandingPage";
 import { CheckInWizard } from "./pages/sales/CheckInWizard";
 import { VisitWizard } from "./pages/sales/VisitWizard";
 import { VisitPage } from "./pages/VisitPage";
@@ -42,6 +46,9 @@ import { VisitPage } from "./pages/VisitPage";
 const RouteBuilderPage = lazy(() =>
   import("./pages/admin/RouteBuilderPage").then((m) => ({ default: m.RouteBuilderPage })),
 );
+
+/** Where one signs in. Everything else a signed-out visitor opens leads here, but the home page. */
+const SIGN_IN_PATH = "/entrar";
 
 /** The user id inside a Convex Auth JWT (`sub` is "userId|sessionId"). */
 function tokenUserId(token: string): string | null {
@@ -58,6 +65,21 @@ export default function App() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const token = useAuthToken();
   const result = useQuery(api.users.me, isAuthenticated ? {} : "skip");
+  const { pathname } = useLocation();
+  const atSignIn = pathname.replace(/\/+$/, "") === SIGN_IN_PATH;
+
+  // Whether a session ended while this page was open (Salir, "Entrar con otra
+  // cuenta", a session that expired). Who had one uses the app: they go to
+  // sign in again, not to the public home page, which is for who doesn't know
+  // the product. Once they are at the sign-in page it is forgotten, so its
+  // link back to the home page works.
+  const [session, setSession] = useState<"none" | "active" | "ended">("none");
+  if (isAuthenticated && session !== "active") setSession("active");
+  else if (!isLoading && !isAuthenticated && session === "active") setSession("ended");
+  else if (session === "ended" && atSignIn) setSession("none");
+
+  // The public pages have their own titles; with a session the tab is the app's.
+  useDocumentTitle(token !== null ? APP_NAME : null);
 
   // Without signal the server can't confirm the session, so `isLoading` never
   // ends. A driver or a salesperson who was signed in on this phone then gets
@@ -89,7 +111,16 @@ export default function App() {
     setTimeZone(offlineMe.company.timeZone);
     return <FieldApp me={offlineMe} />;
   }
-  if (!isAuthenticated) return <LoginPage />;
+  if (!isAuthenticated) {
+    if (atSignIn) return <LoginPage />;
+    // The public home page is for a browser's visitor at the site's address.
+    // The installed app opens there too (its `start_url`), and whoever has it
+    // installed came to work: they get the sign-in page.
+    if (pathname !== "/" || session === "ended" || isStandalone()) {
+      return <Navigate to={SIGN_IN_PATH} replace />;
+    }
+    return <LandingPage />;
+  }
 
   const me = memberFrom(result);
   if (!me) {

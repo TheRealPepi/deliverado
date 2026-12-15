@@ -1,9 +1,25 @@
 .page {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 100dvh;
   padding: 24px 16px;
   background: radial-gradient(120% 60% at 50% 0%, var(--green-50), var(--bg) 70%);
+}
+
+/* Back to the public home page, in the corner. */
+.back {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text);
 }
 
 .card {
@@ -44,9 +60,19 @@
   color: var(--muted);
 }
 
-.privacy {
-  margin-top: 8px;
+.footnote + .footnote {
+  margin-top: 6px;
+}
+
+.legal {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 0;
   font-size: 13px;
+  color: var(--muted);
+}
+
+.legal a {
   color: var(--muted);
 }
 

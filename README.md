@@ -331,9 +331,29 @@ Luego publica. Si alguna fila se quedó sin empresa, Convex rechaza la publicaci
 - No borres todavía `ADMIN_EMAILS`, `ALLOWED_EMAILS`, `REMINDERS_START_DATE`, `REMINDER_FROM_EMAIL`, `REMINDER_REPLY_TO` ni las `WHATSAPP_*`: ya no se leen, pero permiten volver a la versión anterior. Volver solo es seguro **mientras exista una sola empresa**, así que espera unos días de uso normal antes de crear la segunda. Después se pueden borrar.
 - Los teléfonos de los choferes no necesitan nada: la app instalada se actualiza sola y conserva sus entregas pendientes de subir.
 
+## Sitio público
+
+Lo que ve quien no ha iniciado sesión. Vive en la misma app (`src/pages/public/`), sin nada cargado de otros sitios.
+
+| Dirección | Qué es |
+| --- | --- |
+| `/` | Página de inicio: el problema, cómo funciona, funciones, planes, oferta de lanzamiento y preguntas. Con sesión, `/` es la app. |
+| `/entrar` | Iniciar sesión con Google. A donde lleva el botón **Iniciar sesión** del encabezado. |
+| `/privacidad` | Privacidad y manejo de datos. |
+| `/terminos` | Términos y condiciones. **Es un borrador:** debe revisarlo un abogado. |
+
+- **Qué se edita y dónde:** todo lo que cambia con el negocio está en `src/pages/public/content.ts`: el número de WhatsApp, los planes y sus precios, las notas al pie, la oferta de lanzamiento, las preguntas y los datos de quien opera el servicio (`LEGAL`: razón social, domicilio y correo, que aparecen en los términos cuando se llenan). Los textos siguen la presentación de ventas (`Deliverado_Presentacion_Ventas.pdf`): si cambia una, cambia la otra. `content.test.ts` revisa que el precio anual de cada plan sea el mensual por los meses que se cobran.
+- **Registrarse:** no hay formulario. Una empresa solo la crea un correo de `COMPANY_CREATOR_EMAILS`, así que todos los botones de registro abren WhatsApp con un mensaje ya escrito (`whatsappLink`).
+- **Oferta de lanzamiento:** cuando se acaben los lugares, pon `FOUNDER_OFFER.enabled` en `false`: la página de inicio quita su sección, sus botones y su pregunta, y los términos sus cláusulas.
+- **Funciones con asterisco:** las que la presentación marca "en lanzamiento durante 2027" (`upcoming` en los planes y en la lista de funciones de `LandingPage.tsx`). Quita la marca cuando una se libere.
+- **Los planes no se aplican en la app:** hoy todas las empresas tienen todas las funciones. El sitio solo describe los planes.
+- **La app instalada no muestra el sitio:** sin sesión, la app instalada en el teléfono abre directo en `/entrar` (`isStandalone`, `src/lib/standalone.ts`). Al salir de la cuenta también se llega a `/entrar`, no a la página de inicio. Cualquier otra dirección sin sesión lleva a `/entrar`.
+- **Al compartir el enlace** (WhatsApp, Facebook) se muestra `public/og-image.png` con el título y la descripción de `index.html`. La dirección completa de la imagen se arma al publicar con la variable `URL` de Netlify (`vite.config.ts`).
+- **Las pantallas de la página** (el teléfono, el panel, el mapa de la ruta) están dibujadas en HTML y SVG con datos de ejemplo; no son capturas.
+
 ## Privacidad y seguridad
 
-- **Página pública:** `/privacidad` (`src/pages/public/PrivacyPage.tsx`) explica a clientes y prospectos qué datos se guardan, con qué proveedores, quién los ve y cómo se protegen. Se abre sin iniciar sesión y está ligada desde la pantalla de entrada. Actualízala cuando cambien los datos, los proveedores o estas prácticas.
+- **Página pública:** `/privacidad` (`src/pages/public/PrivacyPage.tsx`) explica a clientes y prospectos qué datos se guardan, con qué proveedores, quién los ve y cómo se protegen. Se abre sin iniciar sesión y está ligada desde el pie del sitio público y desde la pantalla de entrada. Actualízala cuando cambien los datos, los proveedores o estas prácticas; la sección *Seguridad y privacidad* de la página de inicio resume lo mismo.
 - **Fotos y firmas:** nunca se entregan como enlaces públicos. Cada foto se abre en `https://<deployment>.convex.site/foto?en=<entrega|visita|contacto>&id=<registro>&foto=<lugar>`, que solo la envía a quien inició sesión y puede abrir ese registro: la oficina, el chofer de esa entrega o el vendedor de esa visita (`convex/photos.ts`). El enlace nombra el registro y el lugar de la foto (`firma`, `factura-0`…), no el archivo. La app las pide con su sesión y las guarda en memoria hasta salir de la cuenta (`src/lib/photos.ts`); el navegador no las guarda en caché. El logo de la empresa sí es público.
 - **Encabezados de seguridad:** en `netlify.toml` (Content-Security-Policy, HSTS y otros). Si la app empieza a cargar algo de otro sitio, agrégalo a la política o el navegador lo bloquea (la consola dice *Refused to … Content Security Policy*).
 - **Exportar:** en **Configuración → Empresa → Exportar todos los datos**, el dueño o un administrador descarga un .zip con todas las tablas (CSV y JSON) y todas las fotos, con un `LEEME.txt` que explica el contenido.
@@ -385,7 +405,9 @@ convex/            Backend: esquema, funciones y reglas de acceso
 src/
   pages/admin/     Entregas, Visitas, Rutas, Empleados, Clientes, Vehículos
   pages/admin/settings/  Configuración: Empresa, Usuarios, Recordatorios
-  pages/login/     Entrar, sin acceso y crear empresa
+  pages/login/     Entrar (/entrar), sin acceso y crear empresa
+  pages/public/    Sitio público: página de inicio, privacidad, términos, y su encabezado y pie
+  pages/public/content.ts  Planes, precios, oferta, preguntas y número de WhatsApp del sitio
   components/RouteMap.tsx  Mapa de la ruta (Google Maps)
   components/RouteCard.tsx  "Tu ruta" en el teléfono del chofer y del vendedor
   components/Field*.tsx, Wizard*.tsx  Lo que comparten las pantallas del chofer y del vendedor: marco, inicio y asistentes

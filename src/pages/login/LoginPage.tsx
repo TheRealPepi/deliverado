@@ -2,6 +2,9 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { APP_NAME } from "../../lib/brand";
+import { isStandalone } from "../../lib/standalone";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { MESSAGES, whatsappLink } from "../public/content";
 import styles from "./Login.module.css";
 
 export function GoogleLogo() {
@@ -15,12 +18,23 @@ export function GoogleLogo() {
   );
 }
 
+/**
+ * Sign-in (/entrar), with Google. Who has no account can't make one here: a
+ * company is opened by us, so the page sends them to WhatsApp.
+ */
 export function LoginPage() {
   const { signIn } = useAuthActions();
   const [pending, setPending] = useState(false);
+  useDocumentTitle(`Entrar · ${APP_NAME}`);
 
   return (
     <main className={styles.page}>
+      {/* The installed app has no public home page to go back to. */}
+      {!isStandalone() && (
+        <Link to="/" className={styles.back}>
+          ← Volver al inicio
+        </Link>
+      )}
       <div className={`card ${styles.card}`}>
         <div className={styles.logo} aria-hidden="true">
           <img src="/app-icon.svg" alt="" />
@@ -40,9 +54,17 @@ export function LoginPage() {
           {pending ? "Abriendo Google…" : "Entrar con Google"}
         </button>
         <p className={styles.footnote}>Solo los correos autorizados pueden entrar.</p>
-        <Link to="/privacidad" className={styles.privacy}>
-          Privacidad y manejo de datos
-        </Link>
+        <p className={styles.footnote}>
+          ¿Tu empresa aún no tiene cuenta?{" "}
+          <a href={whatsappLink(MESSAGES.account)} target="_blank" rel="noopener noreferrer">
+            Escríbenos por WhatsApp
+          </a>
+        </p>
+        <p className={styles.legal}>
+          <Link to="/privacidad">Privacidad</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terminos">Términos</Link>
+        </p>
       </div>
     </main>
   );

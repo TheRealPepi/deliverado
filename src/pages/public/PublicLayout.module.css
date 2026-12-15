@@ -1,0 +1,235 @@
+/* The public pages' own colors. Green is the only brand color: the app's
+   greens (global.css) on light surfaces, and the app's mint as the one accent
+   on dark green. Everything else is neutral. Declared here so every public
+   page (the home page, privacy, terms) inherits them. */
+.site {
+  --accent: var(--mint);
+  --accent-hover: #8de9c0;
+  --tint: #f2f8f5;
+  --ink: #10231e;
+  --ink-soft: #46524e;
+  --forest: #0b4a3d;
+
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Header */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: var(--page-max);
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 8px;
+}
+
+.nav {
+  display: flex;
+  gap: 2px;
+  margin-left: 8px;
+}
+
+.nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav a:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.menuButton {
+  display: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+}
+
+/* The sections on a phone, under the bar. */
+.menu {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .nav {
+    display: none;
+  }
+
+  .menuButton {
+    display: grid;
+  }
+
+  .menu {
+    display: grid;
+    gap: 2px;
+    padding: 8px 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .menu a:not(:global(.btn)) {
+    padding: 12px 4px;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .menu :global(.btn) {
+    margin-top: 10px;
+  }
+}
+
+/* On a narrow phone the bar keeps the name, sign in and the menu: the sign-up
+   button is in the menu and right below, in the page. */
+@media (max-width: 520px) {
+  .bar {
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .signup {
+    display: none;
+  }
+
+  .actions :global(.btn) {
+    padding: 0 14px;
+  }
+}
+
+/* Footer */
+.footer {
+  margin-top: auto;
+  background: var(--forest);
+  color: rgb(255 255 255 / 0.8);
+}
+
+.footerInner {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 32px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 48px 20px 32px;
+}
+
+.footerName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.footerName img {
+  border-radius: 9px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+}
+
+.footerBrand p {
+  margin: 12px 0 0;
+}
+
+.footerBrand .made {
+  margin-top: 4px;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.footer h2 {
+  margin: 0 0 12px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.footer ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer a {
+  color: rgb(255 255 255 / 0.8);
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.footer :focus-visible {
+  outline-color: #fff;
+}
+
+.copyright {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 20px 20px calc(24px + var(--safe-bottom));
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.65);
+}
+
+@media (max-width: 760px) {
+  .footerInner {
+    grid-template-columns: 1fr 1fr;
+    padding-top: 36px;
+  }
+
+  .footerBrand {
+    grid-column: 1 / -1;
+  }
+}

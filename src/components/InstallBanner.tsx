@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isStandalone } from "../lib/standalone";
 import { CloseIcon } from "./Icons";
 import styles from "./InstallBanner.module.css";
 
@@ -16,10 +17,6 @@ window.addEventListener("appinstalled", () => {
   installPrompt = null;
   listeners.forEach((l) => l());
 });
-
-const isStandalone = () =>
-  window.matchMedia("(display-mode: standalone)").matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 const isIos = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||

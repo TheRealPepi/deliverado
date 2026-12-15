@@ -1,0 +1,1364 @@
+/* The home page. Its colors (--accent, --tint, --ink, --forest…) come from
+   PublicLayout.module.css, which wraps it. */
+
+.section {
+  padding: 88px 0;
+  /* The header stays on top: a section it links to stops below it. */
+  scroll-margin-top: 64px;
+}
+
+/* Follows the section above without doubling the space between them. */
+.flush {
+  padding-top: 0;
+}
+
+.tinted {
+  background: var(--surface-muted);
+}
+
+.inner {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.narrow {
+  max-width: 800px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--green-700);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.section h2,
+.closing h2 {
+  margin: 10px 0 0;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.section h2 em {
+  font-style: normal;
+  color: var(--green-700);
+}
+
+.section h3 {
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  max-width: 660px;
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.note {
+  max-width: 900px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, #0b4a3d 0%, #0e5a4a 42%, #0d8366 100%);
+  color: #fff;
+}
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+
+.hero::before {
+  top: -260px;
+  right: -140px;
+  width: 620px;
+  height: 620px;
+}
+
+.hero::after {
+  bottom: -220px;
+  left: -160px;
+  width: 420px;
+  height: 420px;
+}
+
+.heroInner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  align-items: center;
+  gap: 48px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 72px 20px 80px;
+}
+
+.heroTag {
+  display: inline-flex;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid rgb(255 255 255 / 0.24);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hero h1 {
+  margin: 20px 0 0;
+  font-size: clamp(38px, 5.6vw, 64px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.quote {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.heroLead {
+  max-width: 540px;
+  margin: 22px 0 0;
+  color: rgb(255 255 255 / 0.92);
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.45;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.cta {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.cta:hover {
+  background: var(--accent-hover);
+}
+
+.ctaGhost {
+  border-color: rgb(255 255 255 / 0.55);
+  color: #fff;
+}
+
+.ctaGhost:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.hero :focus-visible,
+.closing :focus-visible {
+  outline-color: #fff;
+}
+
+.heroPoints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgb(255 255 255 / 0.9);
+  font-size: 14.5px;
+}
+
+.heroPoints li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.heroPoints svg {
+  color: var(--mint);
+}
+
+/* The phone in the hero */
+.phoneWrap {
+  justify-self: center;
+}
+
+.phone {
+  width: 292px;
+  padding: 10px;
+  border-radius: 42px;
+  background: #0c1512;
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
+}
+
+.phoneScreen {
+  position: relative;
+  height: 548px;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.phoneTop {
+  display: grid;
+  gap: 2px;
+  padding: 24px 16px 14px;
+  background: var(--green-900);
+  color: #fff;
+}
+
+.phoneTop strong {
+  font-size: 15px;
+}
+
+.phoneTop span {
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+
+.phoneBody {
+  display: grid;
+  gap: 8px;
+  padding: 14px 12px;
+}
+
+.phoneTitle {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.delivery {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.delivery strong {
+  font-size: 13.5px;
+}
+
+.delivery > span:not(.status) {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.fab {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--green-700);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgb(14 90 74 / 0.35);
+}
+
+/* The app's own status colors (src/lib/status.ts). */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.statusOk {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.statusWarn {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+/* The problem */
+.problems {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 36px;
+}
+
+.problem {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.problem h3 {
+  color: var(--ink);
+  font-size: 21px;
+}
+
+.problem p {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* How it works */
+.how {
+  padding: 44px 40px 40px;
+  border-radius: 28px;
+  background: var(--forest);
+  color: #fff;
+}
+
+.how .eyebrow {
+  color: var(--accent);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding: 24px 18px;
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 0.09);
+  text-align: center;
+}
+
+.stepIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--forest);
+}
+
+.steps h3 {
+  margin-top: 14px;
+  font-size: 19px;
+}
+
+.steps p {
+  margin: 6px 0 0;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* Features */
+.spotlight {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 56px;
+  margin-top: 56px;
+}
+
+.spotlight h3 {
+  margin-top: 14px;
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.spotlight > div:first-child > h3:first-child {
+  margin-top: 0;
+}
+
+.reverse > .visual {
+  order: -1;
+}
+
+.badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-900);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.checks {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.checks li,
+.planFeatures li {
+  display: flex;
+  gap: 10px;
+}
+
+.tick {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--green-700);
+  color: #fff;
+}
+
+.visual {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface-muted);
+}
+
+.route {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.routeLabel {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* The office's list, drawn small */
+.panel {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.panelBar {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panelBar span {
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.panelBar .panelExport {
+  margin-left: auto;
+  border-color: var(--green-100);
+  background: var(--green-50);
+  color: var(--green-900);
+  font-weight: 600;
+}
+
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.panel th,
+.panel td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.panel th {
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.panel tr:last-child td {
+  border-bottom: 0;
+}
+
+.panel td strong,
+.panel td strong + span {
+  display: block;
+}
+
+.panel td strong + span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.panel .status {
+  margin-top: 0;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 64px;
+}
+
+.feature {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.featureIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--green-50);
+  color: var(--green-900);
+}
+
+.feature h3 {
+  margin-top: 14px;
+  font-size: 18px;
+}
+
+.feature p {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+/* Before and after */
+.compare {
+  width: 100%;
+  margin-top: 36px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  font-size: 16px;
+}
+
+.compare th,
+.compare td {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.compare tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.compare thead td {
+  background: var(--surface-muted);
+}
+
+.compare .before {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.compare .after {
+  background: var(--green-50);
+  color: var(--green-900);
+}
+
+.compare tbody th {
+  width: 22%;
+  background: var(--surface-muted);
+}
+
+.compare tbody td:last-child {
+  font-weight: 500;
+}
+
+.trust {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trust li {
+  padding: 14px 18px;
+  border-left: 4px solid var(--green-700);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.trust strong {
+  display: block;
+  color: var(--ink);
+}
+
+/* Plans */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 48px;
+}
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 24px 24px;
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.plan h3 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.planTagline {
+  margin: 2px 0 0;
+  color: var(--green-700);
+  font-weight: 600;
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.amount {
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.planDrivers {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.planDrivers svg {
+  flex-shrink: 0;
+  color: var(--green-700);
+}
+
+.planDrivers strong,
+.planDrivers span {
+  display: block;
+}
+
+.planDrivers strong {
+  font-size: 16px;
+}
+
+.planDrivers span {
+  font-size: 14px;
+}
+
+.planAnnual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-900);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.planFeatures {
+  display: grid;
+  gap: 11px;
+  margin: 20px 0 26px;
+  padding: 0;
+  list-style: none;
+  line-height: 1.4;
+}
+
+.planFeatures .tick {
+  width: 20px;
+  height: 20px;
+}
+
+.excluded {
+  color: var(--muted);
+}
+
+.excluded .tick {
+  background: var(--border);
+  color: var(--muted);
+}
+
+.planButton {
+  margin-top: auto;
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.planButton:hover {
+  background: var(--surface-muted);
+}
+
+.planFeatured {
+  border-color: var(--green-700);
+  background: var(--tint);
+  box-shadow: 0 24px 48px rgb(14 90 74 / 0.14);
+}
+
+.planBadge {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: var(--green-900);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.planFeatured .planDrivers {
+  background: var(--green-50);
+}
+
+.planFeatured .pill {
+  background: var(--green-700);
+  color: #fff;
+}
+
+.planFeatured .planButton {
+  border-color: transparent;
+  background: var(--green-900);
+  color: #fff;
+}
+
+.planFeatured .planButton:hover {
+  background: var(--green-800);
+}
+
+.planDark {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #fff;
+}
+
+.planDark .planTagline,
+.planDark .planDrivers svg {
+  color: var(--accent);
+}
+
+.planDark .planDrivers {
+  background: rgb(255 255 255 / 0.11);
+}
+
+.planDark .pill,
+.planDark .tick {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.planDark .planButton {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.planDark .planButton:hover {
+  background: var(--accent-hover);
+}
+
+.planDark :focus-visible {
+  outline-color: #fff;
+}
+
+.returns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.returns p {
+  margin: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--green-100);
+  border-radius: var(--radius-lg);
+  background: var(--green-50);
+  color: var(--ink-soft);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.returns strong {
+  display: block;
+  color: var(--forest);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* A promise on dark green: the plans' and the guarantee's. */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 16px;
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--forest);
+  color: #fff;
+}
+
+.banner svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.banner strong {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.banner p {
+  margin: 4px 0 0;
+  color: rgb(255 255 255 / 0.88);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.banner + .note {
+  margin-top: 24px;
+}
+
+/* The launch offer */
+.offer {
+  background: var(--tint);
+}
+
+.offer h2 em {
+  display: block;
+  color: var(--green-700);
+}
+
+.offerCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.offerCard {
+  padding: 28px;
+  border: 1px solid var(--green-100);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.offerCard h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.offerCard h3 svg {
+  flex-shrink: 0;
+  color: var(--green-700);
+}
+
+.offerCard p {
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.offerCard p strong {
+  color: var(--ink);
+}
+
+.receives {
+  margin: 0;
+}
+
+.receives div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 16.5px;
+}
+
+.receives dd {
+  margin: 0;
+  color: var(--green-700);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.receives .total {
+  border-bottom: 0;
+  padding-bottom: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.receives .total dd {
+  color: var(--green-900);
+  font-size: 24px;
+}
+
+.offer .banner {
+  margin-top: 20px;
+}
+
+.offerSteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offerSteps li {
+  padding: 20px;
+  border: 1px solid var(--green-100);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.offerSteps span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--green-700);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.reserve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 22px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.reserve strong {
+  color: var(--forest);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.reserveButton {
+  background: var(--green-900);
+  color: #fff;
+}
+
+.reserveButton:hover {
+  background: var(--green-800);
+}
+
+/* Security */
+.security {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 36px;
+}
+
+.security article {
+  padding: 22px;
+  border-top: 4px solid var(--green-700);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.security h3 {
+  font-size: 17px;
+}
+
+.security p {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.more {
+  margin: 24px 0 0;
+  font-weight: 600;
+}
+
+/* Questions */
+.faq {
+  margin-top: 28px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary svg {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.faq details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.faq details p {
+  margin: -4px 0 22px;
+  max-width: 680px;
+  color: var(--ink-soft);
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+
+/* The last invitation */
+.closing {
+  padding: 80px 0;
+  background: linear-gradient(155deg, #0b4a3d 0%, #0e5a4a 45%, #0d8366 100%);
+  color: #fff;
+  text-align: center;
+}
+
+.closing p {
+  max-width: 560px;
+  margin: 14px auto 28px;
+  color: rgb(255 255 255 / 0.92);
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.closing .closingNumber {
+  margin: 16px auto 0;
+  font-size: 15px;
+}
+
+/* Tablet and narrow laptop */
+@media (max-width: 980px) {
+  .plans {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .security {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .section {
+    padding: 60px 0;
+  }
+
+  .flush {
+    padding-top: 0;
+  }
+
+  .heroInner {
+    grid-template-columns: 1fr;
+    gap: 44px;
+    padding: 48px 20px 0;
+  }
+
+  /* The phone rises from the foot of the hero: its top is enough. */
+  .phoneWrap {
+    max-height: 372px;
+    overflow: hidden;
+  }
+
+  .problems,
+  .features,
+  .trust,
+  .returns,
+  .offerCards,
+  .offerSteps {
+    grid-template-columns: 1fr;
+  }
+
+  .how {
+    padding: 32px 20px 20px;
+    border-radius: 22px;
+  }
+
+  /* minmax(0, …): the column may be narrower than the drawing inside it. */
+  .spotlight {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 44px;
+  }
+
+  /* The icon beside the text instead of above it: six cards take less scroll. */
+  .feature {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 18px;
+  }
+
+  .featureIcon {
+    grid-row: span 2;
+  }
+
+  .feature h3 {
+    margin-top: 0;
+  }
+
+  .reverse > .visual {
+    order: 0;
+  }
+
+  .features {
+    margin-top: 44px;
+  }
+
+  .visual {
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  /* Each row of the comparison becomes a card: the topic, then before and after. */
+  .compare,
+  .compare tbody,
+  .compare tr,
+  .compare th,
+  .compare td {
+    display: block;
+  }
+
+  .compare thead {
+    display: none;
+  }
+
+  .compare tbody th {
+    width: auto;
+    border-bottom: 0;
+    font-size: 17px;
+  }
+
+  .compare tbody td {
+    border-bottom: 0;
+    padding-top: 12px;
+    padding-bottom: 4px;
+  }
+
+  .compare tbody td:last-child {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare tbody tr:last-child td:last-child {
+    border-bottom: 0;
+  }
+
+  .compare td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .compare td:last-child::before {
+    color: var(--green-700);
+  }
+
+  .banner {
+    align-items: flex-start;
+    padding: 22px 20px;
+  }
+
+  .closing {
+    padding: 60px 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .heroActions :global(.btn) {
+    width: 100%;
+  }
+
+  .steps {
+    gap: 10px;
+  }
+
+  .steps li {
+    padding: 18px 10px;
+  }
+
+  .security {
+    grid-template-columns: 1fr;
+  }
+
+  /* The little table keeps the time, the client and the status. */
+  .wide,
+  .panelBar span:nth-child(2) {
+    display: none;
+  }
+
+  .panel {
+    font-size: 11.5px;
+  }
+
+  .panel th,
+  .panel td {
+    padding: 8px 6px;
+  }
+
+  .panel th:first-child,
+  .panel td:first-child {
+    padding-left: 10px;
+  }
+
+  .panel .status {
+    padding: 2px 7px;
+    font-size: 10px;
+  }
+
+  .offerCard {
+    padding: 22px 18px;
+  }
+
+  .reserve {
+    padding: 20px 18px;
+  }
+
+  .reserve :global(.btn) {
+    width: 100%;
+  }
+}
