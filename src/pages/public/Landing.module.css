@@ -185,10 +185,11 @@
   outline-color: #fff;
 }
 
+/* Two tidy columns; one column on phones (see the 520px query). */
 .heroPoints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 10px 28px;
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
@@ -197,7 +198,7 @@
 }
 
 .heroPoints li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 7px;
 }
@@ -1378,6 +1379,11 @@
 @media (max-width: 520px) {
   .heroActions :global(.btn) {
     width: 100%;
+  }
+
+  .heroPoints {
+    grid-template-columns: 1fr;
+    gap: 9px;
   }
 
   .steps {

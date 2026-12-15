@@ -59,8 +59,7 @@ export function LandingPage() {
                 ¿Tu cliente dice <span className={styles.quote}>“no me llegó”</span>?
               </h1>
               <p className={styles.heroLead}>
-                Comprueba cada entrega con fotos, firma y ubicación. Y cobra a tiempo, sin
-                perseguir a nadie.
+                Comprueba cada entrega con fotos, firma y ubicación. Genera rutas inteligentes, cobra a tiempo y crece tu negocio.
               </p>
               <div className={styles.heroActions}>
                 <WhatsAppLink message={MESSAGES.trial} className={`btn btn-lg ${styles.cta}`}>
@@ -82,7 +81,13 @@ export function LandingPage() {
                   <CheckIcon size={16} /> Funciona sin señal
                 </li>
                 <li>
-                  <CheckIcon size={16} /> Nosotros la instalamos
+                  <CheckIcon size={16} /> Soporte gratuito
+                </li>
+                <li>
+                  <CheckIcon size={16} /> Úsala hoy mismo
+                </li>
+                <li>
+                  <CheckIcon size={16} /> Sin integraciones complicadas
                 </li>
               </ul>
             </div>

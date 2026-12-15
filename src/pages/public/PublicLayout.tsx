@@ -86,8 +86,11 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <header className={styles.header}>
         <div className={styles.bar}>
           <Link to="/" className={styles.brand} onClick={closeMenu}>
-            <img src="/app-icon.svg" alt="" width="32" height="32" />
-            {APP_NAME}
+            <img src="/logo-mark.svg" alt="" width="712" height="290" />
+            <span className={styles.brandText}>
+              <span className={styles.brandName}>{APP_NAME}</span>
+              <span className={styles.brandTagline}>{APP_TAGLINE}</span>
+            </span>
           </Link>
           {isAuthenticated ? (
             <div className={styles.actions}>

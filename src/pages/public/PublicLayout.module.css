@@ -39,17 +39,35 @@
 
 .brand {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration: none;
 }
 
 .brand img {
-  border-radius: 8px;
+  display: block;
+  width: auto;
+  height: 28px;
+}
+
+.brandText {
+  display: grid;
+  line-height: 1.15;
+}
+
+.brandName {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.brandTagline {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
 }
 
 .nav {
@@ -96,7 +114,8 @@
   display: none;
 }
 
-@media (max-width: 900px) {
+/* The nav goes into the menu before it can crowd the logo. */
+@media (max-width: 1040px) {
   .nav {
     display: none;
   }
@@ -125,9 +144,9 @@
   }
 }
 
-/* On a narrow phone the bar keeps the name, sign in and the menu: the sign-up
-   button is in the menu and right below, in the page. */
-@media (max-width: 520px) {
+/* On a phone or a narrow tablet the bar keeps the logo, sign in and the menu:
+   the sign-up button is in the menu and right below, in the page. */
+@media (max-width: 720px) {
   .bar {
     gap: 12px;
     padding: 0 16px;
@@ -135,6 +154,10 @@
 
   .signup {
     display: none;
+  }
+
+  .brand img {
+    height: 24px;
   }
 
   .actions :global(.btn) {
@@ -231,5 +254,12 @@
 
   .footerBrand {
     grid-column: 1 / -1;
+  }
+}
+
+/* On a narrow phone the tagline would crowd the buttons; the hero repeats it. */
+@media (max-width: 480px) {
+  .brandTagline {
+    display: none;
   }
 }
