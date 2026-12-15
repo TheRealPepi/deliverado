@@ -55,6 +55,34 @@
   border-color: var(--status-fg);
 }
 
+/* A `ToggleChip` with a "?" in its top right corner. */
+.chipWrap {
+  position: relative;
+  display: flex;
+}
+
+/* Room for the "?" beside the count, without widening the chip. */
+.chipWrap .chip strong {
+  padding-right: 22px;
+}
+
+.chipWrap .chipHelp {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  color: var(--status-fg);
+  opacity: 0.6;
+}
+
+.chipWrap .chipHelp:hover,
+.chipWrap .chipHelp[data-open] {
+  opacity: 1;
+  color: var(--status-fg);
+  background: color-mix(in srgb, var(--status-fg) 12%, transparent);
+}
+
 /* Between the chips of one filter and another filter's (`extra`). */
 .divider {
   align-self: stretch;
@@ -111,7 +139,8 @@
     scrollbar-width: none;
   }
 
-  .chip {
+  .chip,
+  .chipWrap {
     flex-shrink: 0;
   }
 }

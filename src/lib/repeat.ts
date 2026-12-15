@@ -8,7 +8,7 @@ export type InvoiceRepeat = NonNullable<
 
 type RepeatMeta = {
   label: string;
-  /** What its filter chip on Entregas lists. */
+  /** What its filter chip on Entregas lists, in its "?": plain words for the office. */
   help: string;
   fg: string;
   bg: string;
@@ -17,13 +17,13 @@ type RepeatMeta = {
 export const REPEAT_META: Record<InvoiceRepeat, RepeatMeta> = {
   seguimiento: {
     label: "Seguimiento",
-    help: "Entregas con una factura que ya se había entregado al mismo cliente",
+    help: "La factura ya se había entregado antes al mismo cliente y el chofer confirmó que esta entrega es una continuación (por ejemplo, para llevar lo que faltó).",
     fg: "#475569",
     bg: "#e2e8f0",
   },
   posible_duplicado: {
     label: "Posible duplicado",
-    help: "Entregas con una factura que ya se había entregado a otro cliente, o sin marcarse como seguimiento",
+    help: "La factura ya aparecía en otra entrega y nadie confirmó que fuera un seguimiento: era de otro cliente, o el chofer la registró sin señal. Revísala, puede estar repetida o mal escrita.",
     fg: "#be185d",
     bg: "#fce7f3",
   },

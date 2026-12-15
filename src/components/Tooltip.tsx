@@ -148,16 +148,27 @@ export function useTooltip(content: ReactNode) {
 /** A "?" that explains what's next to it. `label` is what screen readers announce. */
 export function HelpTip({
   label = "Más información",
+  size = 18,
+  className = "",
   children,
 }: {
   label?: string;
+  /** Of the icon. */
+  size?: number;
+  /** Extra class for the button, to size or place it. */
+  className?: string;
   children: ReactNode;
 }) {
   const { triggerProps, tooltip } = useTooltip(children);
   return (
     <>
-      <button type="button" className={styles.help} aria-label={label} {...triggerProps}>
-        <HelpIcon size={18} />
+      <button
+        type="button"
+        className={`${styles.help} ${className}`}
+        aria-label={label}
+        {...triggerProps}
+      >
+        <HelpIcon size={size} />
       </button>
       {tooltip}
     </>

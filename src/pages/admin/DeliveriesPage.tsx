@@ -242,7 +242,7 @@ export function DeliveriesPage() {
             label={REPEAT_META[r].label}
             count={repeatCounts[r]}
             style={repeatStyle(r)}
-            title={REPEAT_META[r].help}
+            help={REPEAT_META[r].help}
             pressed={repeat === r}
             // One at a time: a delivery is marked with only one of them.
             onToggle={() => update("repetida", repeat === r ? null : r)}

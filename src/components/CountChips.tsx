@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { HelpTip } from "./Tooltip";
 import styles from "./CountChips.module.css";
 
 /**
@@ -97,6 +98,7 @@ export function ToggleChip({
   count,
   style,
   title,
+  help,
   pressed,
   onToggle,
 }: {
@@ -105,20 +107,32 @@ export function ToggleChip({
   /** Its color, as `--status-fg` and `--status-bg`. */
   style?: CSSProperties;
   title?: string;
+  /** What it lists, in a "?" at its top right corner. */
+  help?: ReactNode;
   pressed: boolean;
   onToggle: () => void;
 }) {
-  return (
+  const chip = (
     <button
       type="button"
       className={`${styles.chip} ${pressed ? styles.chipActive : ""}`}
       style={style}
-      title={title}
+      title={help ? undefined : title}
       aria-pressed={pressed}
       onClick={onToggle}
     >
       <strong>{count}</strong>
       <span>{label}</span>
     </button>
+  );
+  if (!help) return chip;
+  // Beside the chip, not in it: a button can't hold another one.
+  return (
+    <span className={styles.chipWrap} style={style}>
+      {chip}
+      <HelpTip label={`¿Qué es ${label}?`} size={15} className={styles.chipHelp}>
+        {help}
+      </HelpTip>
+    </span>
   );
 }
