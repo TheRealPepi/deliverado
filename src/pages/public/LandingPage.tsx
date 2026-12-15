@@ -32,6 +32,7 @@ import {
   WHATSAPP_DISPLAY,
   type Plan,
 } from "./content";
+import { DemoVideo } from "./DemoVideo";
 import styles from "./Landing.module.css";
 import { PublicLayout, WhatsAppLink } from "./PublicLayout";
 
@@ -40,7 +41,8 @@ import { PublicLayout, WhatsAppLink } from "./PublicLayout";
  * how it works, what it costs and how to start. Its words follow the sales
  * presentation; the prices, the launch offer and the questions come from
  * `content.ts`. The screens it shows are drawn here with sample data, not
- * screenshots: nothing is loaded from another site.
+ * screenshots, except in the demo video, which shows the app itself with a made-up
+ * company. Nothing is loaded from another site.
  */
 export function LandingPage() {
   const offer = FOUNDER_OFFER.enabled;
@@ -88,7 +90,20 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className={styles.section}>
+        <section id="video" className={styles.section}>
+          <div className={styles.inner}>
+            <p className={styles.eyebrow}>Míralo en acción</p>
+            <h2>
+              {APP_NAME} <em>en un minuto</em>
+            </h2>
+            <p className={styles.lead}>
+              De la entrega en la calle al comprobante en la oficina, en la app real.
+            </p>
+            <DemoVideo />
+          </div>
+        </section>
+
+        <section className={`${styles.section} ${styles.flush}`}>
           <div className={styles.inner}>
             <p className={styles.eyebrow}>El problema</p>
             <h2>
