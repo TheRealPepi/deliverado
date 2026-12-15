@@ -59,6 +59,10 @@ export default defineConfig(({ mode }) => ({
           "og-image.png",
         ],
         navigateFallback: "index.html",
+        // Google sign-in passes through deliverado.com/api/auth/* (proxied to
+        // Convex in netlify.toml). Those must reach the network: answering them
+        // with the app page sends the user straight back to /entrar.
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
         // The PDF library chunk is large; it must be cached too.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
