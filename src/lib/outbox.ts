@@ -159,9 +159,14 @@ export async function addToOutbox(item: OutboxItem): Promise<void> {
   await set(item.id, item, outboxStore());
 }
 
+/** Every delivery waiting on this phone, whoever registered it. */
+export function listWholeOutbox(): Promise<OutboxItem[]> {
+  return values<OutboxItem>(outboxStore());
+}
+
 /** The user's waiting deliveries, oldest first (the order they're uploaded in). */
 export async function listOutbox(userId: string): Promise<OutboxItem[]> {
-  const items = await values<OutboxItem>(outboxStore());
+  const items = await listWholeOutbox();
   return items.filter((i) => i.userId === userId).sort((a, b) => a.deliveredAt - b.deliveredAt);
 }
 

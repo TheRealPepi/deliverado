@@ -1,7 +1,9 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { PUBLIC_URL } from "../../../convex/lib/origins";
 import { APP_NAME } from "../../lib/brand";
+import { onAppHost, onLegacyHost } from "../../lib/moved";
 import { isStandalone } from "../../lib/standalone";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { MESSAGES, whatsappLink } from "../public/content";
@@ -18,6 +20,34 @@ export function GoogleLogo() {
   );
 }
 
+/** A link to one of the public pages, which aren't at the app's own address. */
+function PublicLink({
+  to,
+  className,
+  children,
+}: {
+  to: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return onAppHost() ? (
+    <a href={PUBLIC_URL + to} className={className}>
+      {children}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * Where Google sends them back to: the address they are at, which may be an old
+ * one with deliveries still to upload. Elsewhere (development) it is `SITE_URL`.
+ */
+const signInParams = () =>
+  onAppHost() || onLegacyHost() ? { redirectTo: window.location.origin } : undefined;
+
 /**
  * Sign-in (/entrar), with Google. Who has no account can't make one here: a
  * company is opened by us, so the page sends them to WhatsApp.
@@ -31,9 +61,9 @@ export function LoginPage() {
     <main className={styles.page}>
       {/* The installed app has no public home page to go back to. */}
       {!isStandalone() && (
-        <Link to="/" className={styles.back}>
+        <PublicLink to="/" className={styles.back}>
           ← Volver al inicio
-        </Link>
+        </PublicLink>
       )}
       <div className={`card ${styles.card}`}>
         <div className={styles.logo} aria-hidden="true">
@@ -47,7 +77,7 @@ export function LoginPage() {
           disabled={pending}
           onClick={() => {
             setPending(true);
-            void signIn("google").catch(() => setPending(false));
+            void signIn("google", signInParams()).catch(() => setPending(false));
           }}
         >
           <GoogleLogo />
@@ -61,9 +91,9 @@ export function LoginPage() {
           </a>
         </p>
         <p className={styles.legal}>
-          <Link to="/privacidad">Privacidad</Link>
+          <PublicLink to="/privacidad">Privacidad</PublicLink>
           <span aria-hidden="true">·</span>
-          <Link to="/terminos">Términos</Link>
+          <PublicLink to="/terminos">Términos</PublicLink>
         </p>
       </div>
     </main>

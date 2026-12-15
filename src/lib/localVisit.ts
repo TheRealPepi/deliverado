@@ -339,9 +339,14 @@ export function needsSync(v: LocalVisit): boolean {
 let store: UseStore | undefined;
 const visitStore = () => (store ??= createStore("bioclean-visit-records", "visits"));
 
+/** Every visit still on this phone, whoever made it. */
+export function listAllLocalVisits(): Promise<LocalVisit[]> {
+  return values<LocalVisit>(visitStore());
+}
+
 /** The user's visits still on the phone, oldest first (the order they're uploaded in). */
 export async function listLocalVisits(userId: string): Promise<LocalVisit[]> {
-  const all = await values<LocalVisit>(visitStore());
+  const all = await listAllLocalVisits();
   return all.filter((v) => v.userId === userId).sort((a, b) => a.arrivedAt - b.arrivedAt);
 }
 

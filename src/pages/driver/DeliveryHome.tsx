@@ -20,7 +20,7 @@ import { useOnline } from "../../lib/useOnline";
 // who delivers. Each part reads the deliveries waiting on the phone itself.
 
 /** The delivery they left halfway, to go on with or to discard. */
-export function DeliveryDraftCard({ me }: { me: Me }) {
+export function DeliveryDraftCard({ me, onDiscard }: { me: Me; onDiscard: () => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   useEffect(() => {
     void loadDraft(me._id).then((d) => setDraft(d && draftHasContent(d) ? d : null));
@@ -37,7 +37,12 @@ export function DeliveryDraftCard({ me }: { me: Me }) {
         <button
           type="button"
           className="btn btn-ghost"
-          onClick={() => void clearDraft(me._id).then(() => setDraft(null))}
+          onClick={() =>
+            void clearDraft(me._id).then(() => {
+              setDraft(null);
+              onDiscard();
+            })
+          }
         >
           Descartar
         </button>

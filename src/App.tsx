@@ -3,11 +3,13 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../convex/_generated/api";
+import { APP_URL } from "../convex/lib/origins";
 import { CenteredSpinner, FullScreenSpinner } from "./components/Spinner";
 import { APP_NAME } from "./lib/brand";
 import { setTimeZone } from "./lib/dates";
 import { fieldWork, memberFrom, upgradeCachedMe, type Me } from "./lib/me";
 import { clearCache, readCache, writeCache } from "./lib/offlineCache";
+import { onAppHost, onLegacyHost } from "./lib/moved";
 import { clearPhotos } from "./lib/photos";
 import { OutboxProvider } from "./lib/OutboxProvider";
 import { isStandalone } from "./lib/standalone";
@@ -115,8 +117,9 @@ export default function App() {
     if (atSignIn) return <LoginPage />;
     // The public home page is for a browser's visitor at the site's address.
     // The installed app opens there too (its `start_url`), and whoever has it
-    // installed came to work: they get the sign-in page.
-    if (pathname !== "/" || session === "ended" || isStandalone()) {
+    // installed came to work: they get the sign-in page. So does everyone at
+    // the app's own address, which has no public home page.
+    if (pathname !== "/" || session === "ended" || isStandalone() || onAppHost()) {
       return <Navigate to={SIGN_IN_PATH} replace />;
     }
     return <LandingPage />;
@@ -137,7 +140,8 @@ export default function App() {
     case "owner":
     case "admin":
     case "office":
-      return <OfficeApp me={me} />;
+      // The office keeps nothing on the device, so it changes address right away.
+      return onLegacyHost() ? <GoToNewAddress /> : <OfficeApp me={me} />;
     case "driver":
     case "sales":
     case "driverSales":
@@ -147,6 +151,15 @@ export default function App() {
       me.memberRole satisfies never;
       return <UpdateAppPage />;
   }
+}
+
+/** Opens this same page at the app's new address, where they sign in once more. */
+function GoToNewAddress() {
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    window.location.replace(APP_URL + pathname + search + hash);
+  }, []);
+  return <FullScreenSpinner />;
 }
 
 function OfficeApp({ me }: { me: Me }) {

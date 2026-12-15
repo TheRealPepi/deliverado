@@ -1,8 +1,10 @@
 import { useConvexAuth } from "convex/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
+import { APP_URL } from "../../../convex/lib/origins";
 import { CloseIcon, MenuIcon, WhatsAppIcon } from "../../components/Icons";
 import { APP_NAME, APP_TAGLINE } from "../../lib/brand";
+import { onLegacyHost, readPhone } from "../../lib/moved";
 import { FOUNDER_OFFER, MESSAGES, WHATSAPP_DISPLAY, whatsappLink } from "./content";
 import styles from "./PublicLayout.module.css";
 
@@ -38,6 +40,30 @@ export function WhatsAppLink({
       onClick={onClick}
     >
       {children}
+    </a>
+  );
+}
+
+/**
+ * "Iniciar sesión": at the app's new address. But who signed out with something
+ * still to upload on this phone has to sign in here, where it was saved.
+ */
+function SignInLink({ className, onClick }: { className?: string; onClick?: () => void }) {
+  const [here, setHere] = useState(!onLegacyHost());
+  useEffect(() => {
+    if (!onLegacyHost()) return;
+    readPhone().then(
+      ({ deliveries, visits }) => setHere(deliveries.length + visits.length > 0),
+      () => {}, // Storage unavailable: nothing can be waiting in it either.
+    );
+  }, []);
+  return here ? (
+    <Link to="/entrar" className={className} onClick={onClick}>
+      Iniciar sesión
+    </Link>
+  ) : (
+    <a href={`${APP_URL}/entrar`} className={className} onClick={onClick}>
+      Iniciar sesión
     </a>
   );
 }
@@ -104,9 +130,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 {sectionLinks}
               </nav>
               <div className={styles.actions}>
-                <Link to="/entrar" className="btn btn-ghost" onClick={closeMenu}>
-                  Iniciar sesión
-                </Link>
+                <SignInLink className="btn btn-ghost" onClick={closeMenu} />
                 <WhatsAppLink
                   message={MESSAGES.trial}
                   className={`btn btn-primary ${styles.signup}`}
@@ -190,7 +214,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 {isAuthenticated ? (
                   <Link to="/">Abrir la app</Link>
                 ) : (
-                  <Link to="/entrar">Iniciar sesión</Link>
+                  <SignInLink />
                 )}
               </li>
             </ul>
