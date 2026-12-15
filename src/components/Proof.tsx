@@ -2,6 +2,7 @@ import { useState } from "react";
 import { googleMapsUrl, osmEmbedUrl } from "../lib/maps";
 import { ExternalIcon } from "./Icons";
 import { Lightbox } from "./Lightbox";
+import { Photo } from "./Photo";
 import styles from "./Proof.module.css";
 
 /** A saved position on a map, with the way out to Google Maps and how exact the phone said it was. */
@@ -40,13 +41,17 @@ export function PhotoGrid({ photos }: { photos: { caption: string; url: string |
       <div className={styles.photos}>
         {photos.map(({ caption, url }) => (
           <figure key={caption} className={styles.photo}>
-            {url ? (
-              <button type="button" onClick={() => setOpen({ url, caption })}>
-                <img src={url} alt={caption} loading="lazy" />
-              </button>
-            ) : (
-              <div className={styles.photoMissing}>No disponible</div>
-            )}
+            <Photo
+              url={url}
+              alt={caption}
+              loading={<div className={styles.photoMissing}>Cargando…</div>}
+              missing={<div className={styles.photoMissing}>No disponible</div>}
+              shown={(img) => (
+                <button type="button" onClick={() => setOpen({ url: url!, caption })}>
+                  {img}
+                </button>
+              )}
+            />
             <figcaption>{caption}</figcaption>
           </figure>
         ))}

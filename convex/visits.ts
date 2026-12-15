@@ -5,6 +5,7 @@ import { saveVisitContact } from "./clientContacts";
 import { findOrCreateClient } from "./clients";
 import { capabilitiesFor, displayName, getCompany, getOwned, requireVisits } from "./lib/access";
 import { isoDate } from "./lib/dates";
+import { photoUrl } from "./lib/photos";
 import { visitRow, visitSummary } from "./lib/rows";
 import { cleanName, cleanPhone, cleanText } from "./lib/text";
 import {
@@ -326,12 +327,10 @@ export const get = query({
       salespersonName: visit.salespersonName,
       location: visit.location ?? null,
       leftLocation: visit.leftLocation ?? null,
-      // Files aren't tied to a company: only whoever can open the visit gets their URLs.
-      storefrontPhotoUrl: visit.storefrontPhotoId
-        ? await ctx.storage.getUrl(visit.storefrontPhotoId)
-        : null,
-      cardPhotoUrl: visit.cardPhotoId ? await ctx.storage.getUrl(visit.cardPhotoId) : null,
-      resultPhotoUrl: visit.resultPhotoId ? await ctx.storage.getUrl(visit.resultPhotoId) : null,
+      // Opened through `/foto`, which checks again who is asking (`lib/photos.ts`).
+      storefrontPhotoUrl: visit.storefrontPhotoId ? photoUrl("visita", visit._id, "fachada") : null,
+      cardPhotoUrl: visit.cardPhotoId ? photoUrl("visita", visit._id, "tarjeta") : null,
+      resultPhotoUrl: visit.resultPhotoId ? photoUrl("visita", visit._id, "resultado") : null,
       contact: visit.contact ? { ...visit.contact, whatsapp: visit.contact.whatsapp ?? null } : null,
       rejectionReason: visit.rejectionReason ?? null,
       rejectionNote: visit.rejectionNote ?? null,

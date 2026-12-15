@@ -1,5 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { APP_NAME } from "../../lib/brand";
 import styles from "./Login.module.css";
 
@@ -39,6 +40,9 @@ export function LoginPage() {
           {pending ? "Abriendo Google…" : "Entrar con Google"}
         </button>
         <p className={styles.footnote}>Solo los correos autorizados pueden entrar.</p>
+        <Link to="/privacidad" className={styles.privacy}>
+          Privacidad y manejo de datos
+        </Link>
       </div>
     </main>
   );

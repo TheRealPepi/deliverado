@@ -14,6 +14,7 @@ import {
 import { cleanPerson, personRow } from "./lib/contacts";
 import { dueDateFor } from "./lib/due";
 import { distanceMeters, SAME_PLACE_METERS } from "./lib/geo";
+import { deliveryGoods, deliveryInvoices, photoUrl } from "./lib/photos";
 import { deliveredAt, deliveryRow } from "./lib/rows";
 import { cleanInvoice } from "./lib/text";
 import { deliveryStatus, locationObj, locationSource, paymentType } from "./schema";
@@ -412,15 +413,10 @@ export const get = query({
       return null;
     }
     const company = await getCompany(ctx, companyId);
-    const url = (storageId: Id<"_storage">) => ctx.storage.getUrl(storageId);
-    const invoices: NonNullable<Doc<"deliveries">["invoices"]> =
-      delivery.invoices ??
-      (delivery.invoicePhotoId
-        ? [{ number: delivery.invoiceNumber, photoId: delivery.invoicePhotoId }]
-        : []);
-    const goodsPhotoIds =
-      delivery.goodsPhotoIds ?? (delivery.goodsPhotoId ? [delivery.goodsPhotoId] : []);
-    const goods = await Promise.all(goodsPhotoIds.map(url));
+    // Opened through `/foto`, which checks again who is asking (`lib/photos.ts`).
+    const url = (slot: string) => photoUrl("entrega", delivery._id, slot);
+    const invoices = deliveryInvoices(delivery);
+    const goods = deliveryGoods(delivery).map((_, i) => url(`mercancia-${i}`));
     const {
       invoices: _invoices,
       invoicePhotoId: _invoicePhotoId,
@@ -458,16 +454,16 @@ export const get = query({
       receiver: delivery.receiver ? personRow(delivery.receiver) : null,
       signature: signature
         ? {
-            url: await url(signature.photoId),
+            url: url("firma"),
             signedAt: signature.signedAt,
           }
         : null,
       invoices: await Promise.all(
-        invoices.map(async (i) => {
+        invoices.map(async (i, index) => {
           const previous = await getOwned(ctx, companyId, i.previousDeliveryId);
           return {
             number: i.number,
-            url: await url(i.photoId),
+            url: url(`factura-${index}`),
             repeat: i.repeat ?? null,
             previous: previous && {
               // Only when this user can open it (drivers only see their own).
@@ -482,7 +478,7 @@ export const get = query({
         }),
       ),
       photos: {
-        receiver: await url(delivery.receiverPhotoId),
+        receiver: url("recibe"),
         // The first one, for app versions from before several were allowed.
         goods: goods[0] ?? null,
         goodsAll: goods,

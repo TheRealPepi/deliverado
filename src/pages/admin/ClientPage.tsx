@@ -11,6 +11,7 @@ import { PaymentBadge } from "../../components/PaymentBadge";
 import { RepeatBadge } from "../../components/RepeatBadge";
 import { CenteredSpinner } from "../../components/Spinner";
 import { StatusBadge } from "../../components/StatusBadge";
+import { Lightbox } from "../../components/Lightbox";
 import { LocationMap } from "../../components/Proof";
 import { VisitOutcomeBadge } from "../../components/VisitResultBadge";
 import { CLIENT_STATUS_META, clientStatus } from "../../lib/clientStatus";
@@ -114,6 +115,8 @@ function Loaded({
   const clearLocation = useMutation(api.clients.clearLocation);
   const setProspect = useMutation(api.clients.setProspect);
   const removeContact = useMutation(api.clientContacts.remove);
+  // A contact's business card, over the whole screen.
+  const [card, setCard] = useState<{ url: string; caption: string } | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   // One of its saved people, while the office corrects them.
   const [editing, setEditing] = useState<SavedPerson>();
@@ -483,9 +486,15 @@ function Loaded({
                       {contact.cardPhotoUrl && (
                         <>
                           {" · "}
-                          <a href={contact.cardPhotoUrl} target="_blank" rel="noreferrer">
+                          <button
+                            type="button"
+                            className={styles.inlineLink}
+                            onClick={() =>
+                              setCard({ url: contact.cardPhotoUrl!, caption: `Tarjeta de ${contact.name}` })
+                            }
+                          >
                             tarjeta
-                          </a>
+                          </button>
                         </>
                       )}
                     </span>
@@ -536,6 +545,7 @@ function Loaded({
       )}
       {dialog === "billing" && <BillingDialog client={client} onClose={closeDialog} />}
       {editing && <ContactDialog contact={editing} onClose={() => setEditing(undefined)} />}
+      {card && <Lightbox {...card} onClose={() => setCard(null)} />}
       {dialog === "details" && (
         <ClientDetailsDialog client={client} onClose={closeDialog} />
       )}

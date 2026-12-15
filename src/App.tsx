@@ -7,6 +7,7 @@ import { CenteredSpinner, FullScreenSpinner } from "./components/Spinner";
 import { setTimeZone } from "./lib/dates";
 import { fieldWork, memberFrom, upgradeCachedMe, type Me } from "./lib/me";
 import { clearCache, readCache, writeCache } from "./lib/offlineCache";
+import { clearPhotos } from "./lib/photos";
 import { OutboxProvider } from "./lib/OutboxProvider";
 import { useClientContacts } from "./lib/useClientContacts";
 import { useClientList } from "./lib/useClientList";
@@ -75,7 +76,10 @@ export default function App() {
     if (inTheField) writeCache("me", result);
   }, [result]);
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) clearCache();
+    if (!isLoading && !isAuthenticated) {
+      clearCache();
+      clearPhotos();
+    }
   }, [isLoading, isAuthenticated]);
 
   if (isLoading || (isAuthenticated && result === undefined)) {

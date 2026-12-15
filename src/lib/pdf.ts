@@ -5,6 +5,7 @@ import { formatLongDate, formatTime, isoDate } from "./dates";
 import { downloadBlob, fileSafe } from "./download";
 import { blobToDataUrl, compressImage } from "./image";
 import { googleMapsUrl } from "./maps";
+import { fetchPhoto } from "./photos";
 import { PAYMENT_META } from "./payment";
 import { STATUS_META } from "./status";
 
@@ -17,12 +18,10 @@ const BORDER: [number, number, number] = [222, 227, 225];
 
 type LoadedImage = { data: string; width: number; height: number };
 
-async function loadPhoto(url: string | null): Promise<LoadedImage | null> {
+async function loadPhoto(url: string | null, token: string | null): Promise<LoadedImage | null> {
   if (!url) return null;
   try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    const { blob, width, height } = await compressImage(await response.blob(), 1200, 0.8);
+    const { blob, width, height } = await compressImage(await fetchPhoto(url, token), 1200, 0.8);
     return { data: await blobToDataUrl(blob), width, height };
   } catch {
     return null;
@@ -30,12 +29,13 @@ async function loadPhoto(url: string | null): Promise<LoadedImage | null> {
 }
 
 /** The signature is kept as a PNG: re-encoding it as JPEG would turn its transparency black. */
-async function loadSignature(url: string | null | undefined): Promise<LoadedImage | null> {
+async function loadSignature(
+  url: string | null | undefined,
+  token: string | null,
+): Promise<LoadedImage | null> {
   if (!url) return null;
   try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    const blob = await response.blob();
+    const blob = await fetchPhoto(url, token);
     const bitmap = await createImageBitmap(blob);
     const { width, height } = bitmap;
     bitmap.close();
@@ -49,8 +49,11 @@ export function pdfFileName(d: DeliveryDetails): string {
   return `Entrega_${fileSafe(d.invoiceNumber)}_${fileSafe(d.clientName)}_${isoDate(d.deliveredAt)}.pdf`;
 }
 
-/** Builds the delivery receipt ("comprobante de entrega") and downloads it. */
-export async function downloadDeliveryPdf(d: DeliveryDetails): Promise<void> {
+/**
+ * Builds the delivery receipt ("comprobante de entrega") and downloads it.
+ * `token` is the sign-in token the photos are fetched with.
+ */
+export async function downloadDeliveryPdf(d: DeliveryDetails, token: string | null): Promise<void> {
   const sources = [
     ...d.photos.goodsAll.map((url, i, all) => ({
       caption: all.length === 1 ? "Mercancía" : `Mercancía ${i + 1}`,
@@ -61,8 +64,8 @@ export async function downloadDeliveryPdf(d: DeliveryDetails): Promise<void> {
   ];
   const [{ jsPDF }, signature, ...photos] = await Promise.all([
     import("jspdf"),
-    loadSignature(d.signature?.url),
-    ...sources.map((p) => loadPhoto(p.url)),
+    loadSignature(d.signature?.url, token),
+    ...sources.map((p) => loadPhoto(p.url, token)),
   ]);
 
   const doc = new jsPDF({ unit: "mm", format: "a4" });

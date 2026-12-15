@@ -183,3 +183,14 @@
     flex-direction: column;
   }
 }
+
+/* A button that reads as a link, in a line of text (a contact's "tarjeta"). */
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green-800);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

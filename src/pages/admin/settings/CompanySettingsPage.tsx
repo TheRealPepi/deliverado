@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "convex/react";
+import { useAuthToken } from "@convex-dev/auth/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
@@ -8,6 +9,7 @@ import { AddressSearch } from "../../../components/AddressSearch";
 import { CompanyLogo } from "../../../components/CompanyLogo";
 import { CenteredSpinner } from "../../../components/Spinner";
 import { TimeZoneSelect } from "../../../components/TimeZoneSelect";
+import { downloadBlob } from "../../../lib/download";
 import { errorMessage } from "../../../lib/errors";
 import { LOGO_ACCEPT, prepareLogo, uploadLogo } from "../../../lib/logo";
 import { googleMapsUrl } from "../../../lib/maps";
@@ -27,6 +29,7 @@ export function CompanySettingsPage() {
     <div className={styles.stack}>
       <LogoPanel company={company} />
       <CompanyForm company={company} />
+      <ExportPanel />
     </div>
   );
 }
@@ -289,5 +292,49 @@ function CompanyForm({ company }: { company: Company }) {
         {error && <span className="error-text">{error}</span>}
       </div>
     </form>
+  );
+}
+
+/**
+ * Everything the company has in the app, in one .zip: its tables (CSV and JSON)
+ * and its photos. For keeping a copy, or taking it along when leaving.
+ */
+function ExportPanel() {
+  const convex = useConvex();
+  const token = useAuthToken();
+  const [progress, setProgress] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    setError(null);
+    setProgress("Preparando…");
+    try {
+      const { buildExport } = await import("../../../lib/exportData");
+      const { blob, fileName } = await buildExport(convex, token, setProgress);
+      downloadBlob(blob, fileName);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  return (
+    <section className={`card ${styles.panel}`}>
+      <h2>Exportar todos los datos</h2>
+      <p className={styles.hint}>
+        Descarga en un archivo .zip todo lo que su empresa tiene en la app: clientes, contactos,
+        entregas, visitas, rutas, vehículos, avisos de pago y usuarios (en Excel y en JSON), con
+        todas las fotos y firmas. Con muchas entregas puede tardar varios minutos: deja esta
+        pestaña abierta hasta que termine.
+      </p>
+      <div className={styles.row}>
+        <button type="button" className="btn btn-soft" disabled={progress !== null} onClick={() => void run()}>
+          {progress === null ? "Exportar datos (.zip)" : "Exportando…"}
+        </button>
+        {progress && <span className={styles.hint}>{progress}</span>}
+      </div>
+      {error && <p className="error-text">No se pudo exportar: {error}</p>}
+    </section>
   );
 }

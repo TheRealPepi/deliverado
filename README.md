@@ -331,6 +331,25 @@ Luego publica. Si alguna fila se quedó sin empresa, Convex rechaza la publicaci
 - No borres todavía `ADMIN_EMAILS`, `ALLOWED_EMAILS`, `REMINDERS_START_DATE`, `REMINDER_FROM_EMAIL`, `REMINDER_REPLY_TO` ni las `WHATSAPP_*`: ya no se leen, pero permiten volver a la versión anterior. Volver solo es seguro **mientras exista una sola empresa**, así que espera unos días de uso normal antes de crear la segunda. Después se pueden borrar.
 - Los teléfonos de los choferes no necesitan nada: la app instalada se actualiza sola y conserva sus entregas pendientes de subir.
 
+## Privacidad y seguridad
+
+- **Página pública:** `/privacidad` (`src/pages/public/PrivacyPage.tsx`) explica a clientes y prospectos qué datos se guardan, con qué proveedores, quién los ve y cómo se protegen. Se abre sin iniciar sesión y está ligada desde la pantalla de entrada. Actualízala cuando cambien los datos, los proveedores o estas prácticas.
+- **Fotos y firmas:** nunca se entregan como enlaces públicos. Cada foto se abre en `https://<deployment>.convex.site/foto?en=<entrega|visita|contacto>&id=<registro>&foto=<lugar>`, que solo la envía a quien inició sesión y puede abrir ese registro: la oficina, el chofer de esa entrega o el vendedor de esa visita (`convex/photos.ts`). El enlace nombra el registro y el lugar de la foto (`firma`, `factura-0`…), no el archivo. La app las pide con su sesión y las guarda en memoria hasta salir de la cuenta (`src/lib/photos.ts`); el navegador no las guarda en caché. El logo de la empresa sí es público.
+- **Encabezados de seguridad:** en `netlify.toml` (Content-Security-Policy, HSTS y otros). Si la app empieza a cargar algo de otro sitio, agrégalo a la política o el navegador lo bloquea (la consola dice *Refused to … Content Security Policy*).
+- **Exportar:** en **Configuración → Empresa → Exportar todos los datos**, el dueño o un administrador descarga un .zip con todas las tablas (CSV y JSON) y todas las fotos, con un `LEEME.txt` que explica el contenido.
+- **Borrar los datos de una persona** (derechos ARCO), cuando la empresa lo pide (comando interno; en la app, **Quitar** solo la saca de la lista de contactos). Borra su nombre, puesto, WhatsApp, su foto de quien recibe y su tarjeta en todas las entregas y visitas de ese cliente donde aparece (la misma regla con la que se reconoce a un contacto: WhatsApp, o nombre si a alguno le falta), y lo quita de los contactos. Las entregas y visitas quedan, con sus facturas, firmas y resultados. El id del contacto está en el panel de Convex (tabla `clientContacts`).
+
+  ```sh
+  npx convex run privacy:erasePerson '{"contactId": "<id>"}'
+  ```
+
+- **Borrar una empresa** que deja de usar la app, después de darle su exportación (comando interno). Sin `confirm` solo dice qué se borraría; con el nombre exacto de la empresa lo borra todo, por partes, hasta terminar: datos, fotos, usuarios y sus inicios de sesión, configuración y la empresa. Las demás empresas no se tocan. Los respaldos de Convex no se tocan; vencen solos.
+
+  ```sh
+  npx convex run privacy:deleteCompany '{"companyId": "<id>"}'
+  npx convex run privacy:deleteCompany '{"companyId": "<id>", "confirm": "<nombre exacto>"}'
+  ```
+
 ## Notas
 
 - **Zona horaria:** las fechas se muestran y filtran en la zona horaria de la empresa (**Configuración → Empresa**), esté donde esté el teléfono o la computadora.
@@ -351,6 +370,8 @@ convex/            Backend: esquema, funciones y reglas de acceso
   members.ts       Usuarios de una empresa y sus roles
   lib/sender.ts    Remitente de los correos de cada empresa
   isolation.test.ts, tenancy.static.test.ts  Que una empresa nunca vea ni cambie lo de otra
+  photos.ts, lib/photos.ts  Quién puede ver cada foto, y el enlace con que se abre (`/foto`, en http.ts)
+  privacy.ts       Exportar los datos de la empresa; borrar los de una persona o una empresa (comandos internos)
   reminders.ts     Recordatorios de pago (correo y WhatsApp)
   lib/reminderEmail.ts  Diseño (HTML) del correo de recordatorio
   crons.ts         Tareas programadas: envía los recordatorios y borra rutas vencidas

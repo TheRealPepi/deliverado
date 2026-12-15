@@ -44,6 +44,12 @@
   color: var(--muted);
 }
 
+.privacy {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* Crear empresa */
 .form {
   display: grid;

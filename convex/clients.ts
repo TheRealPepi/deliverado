@@ -6,6 +6,7 @@ import { contactsOf, saveContact } from "./clientContacts";
 import { getCompany, getOwned, requireDelivery, requireOffice, requireVisits } from "./lib/access";
 import { personRow } from "./lib/contacts";
 import { isValidPoint } from "./lib/geo";
+import { photoUrl } from "./lib/photos";
 import { deliveredAt, deliveryRow, visitRow } from "./lib/rows";
 import {
   checkClientFields,
@@ -196,8 +197,8 @@ export const get = query({
           lastSeenAt: contact.lastSeenAt,
           // The last visit they were in, if a salesperson ever saw them.
           visitId: contact.lastVisitId ?? null,
-          // Files aren't tied to a company: only the office gets the card's URL.
-          cardPhotoUrl: contact.cardPhotoId ? await ctx.storage.getUrl(contact.cardPhotoId) : null,
+          // Opened through `/foto`, which lets only the office see it (`lib/photos.ts`).
+          cardPhotoUrl: contact.cardPhotoId ? photoUrl("contacto", contact._id, "tarjeta") : null,
         })),
     );
 

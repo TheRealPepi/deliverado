@@ -1,8 +1,10 @@
+import { useAuthToken } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
 import { ChevronLeftIcon, DownloadIcon, ExternalIcon } from "../components/Icons";
+import { Photo } from "../components/Photo";
 import { LocationMap, PhotoGrid } from "../components/Proof";
 import { CenteredSpinner, Spinner } from "../components/Spinner";
 import { PaymentBadge } from "../components/PaymentBadge";
@@ -168,11 +170,11 @@ export function DeliveryPage() {
         <h2 className={styles.sectionTitle}>Firma de conformidad del cliente</h2>
         {delivery.signature ? (
           <div className={styles.signature}>
-            {delivery.signature.url ? (
-              <img src={delivery.signature.url} alt="Firma del cliente" />
-            ) : (
-              <p className={styles.empty}>Imagen de la firma no disponible.</p>
-            )}
+            <Photo
+              url={delivery.signature.url}
+              alt="Firma del cliente"
+              missing={<p className={styles.empty}>Imagen de la firma no disponible.</p>}
+            />
             <p>
               Firmado el {formatLongDate(delivery.signature.signedAt)},{" "}
               {formatTime(delivery.signature.signedAt)}
@@ -295,6 +297,7 @@ function PaymentControl({ delivery }: { delivery: DeliveryDetails }) {
 }
 
 function PdfButton({ delivery }: { delivery: DeliveryDetails }) {
+  const token = useAuthToken();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -308,7 +311,7 @@ function PdfButton({ delivery }: { delivery: DeliveryDetails }) {
           setBusy(true);
           setError(false);
           try {
-            await downloadDeliveryPdf(delivery);
+            await downloadDeliveryPdf(delivery, token);
           } catch {
             setError(true);
           } finally {
