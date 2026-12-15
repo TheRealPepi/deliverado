@@ -66,7 +66,7 @@ export const PLANS: Plan[] = [
     extraDriver: 149,
     freeMonths: 1,
     features: [
-      { text: "Fotos de mercancía, de quien recibe y de la factura", included: true },
+      { text: "Fotos de mercancía, de quien recibe o su gafete, y de la factura", included: true },
       { text: "Firma en pantalla", included: true },
       { text: "Ubicación, fecha y hora automáticas", included: true },
       { text: "Panel con todas las entregas y reportes", included: true },

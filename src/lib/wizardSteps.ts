@@ -32,7 +32,7 @@ export const STEPS: { key: StepKey; title: string; hint?: string }[] = [
   {
     key: "receiverPhoto",
     title: "¿Quién recibe?",
-    hint: "Una foto de la persona que recibe la mercancía, y su nombre.",
+    hint: "Una foto de quien recibe la mercancía o de su gafete, y su nombre.",
   },
   // Last of the photos: by then the person receiving has signed the facturas.
   {

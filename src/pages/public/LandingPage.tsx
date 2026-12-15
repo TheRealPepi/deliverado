@@ -99,7 +99,7 @@ export function LandingPage() {
           <div className={styles.inner}>
             <p className={styles.eyebrow}>Míralo en acción</p>
             <h2>
-              {APP_NAME} <em>en un minuto</em>
+              {APP_NAME} <em>en minuto y medio</em>
             </h2>
             <p className={styles.lead}>
               De la entrega en la calle al comprobante en la oficina, en la app real.
@@ -374,7 +374,7 @@ const PROBLEMS = [
 const STEPS = [
   {
     title: "Fotos",
-    text: "Mercancía, persona que recibe y factura",
+    text: "Mercancía, quien recibe o su gafete, y factura",
     icon: <CameraIcon size={24} />,
   },
   { title: "Firma", text: "El cliente firma en el celular", icon: <PenIcon size={24} /> },
