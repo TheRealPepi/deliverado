@@ -20,6 +20,19 @@
 [context.deploy-preview]
   command = "npm test && npm run build"
 
+# Google sign-in goes through deliverado.com instead of the Convex address, so
+# Google's account picker says "to continue to deliverado.com". Netlify passes
+# these requests on to the production Convex deployment unchanged. Works together
+# with CUSTOM_AUTH_SITE_URL=https://deliverado.com in Convex's production
+# environment variables, and with https://deliverado.com/api/auth/callback/google
+# as an authorized redirect URI of the Google OAuth client. Must stay above the
+# single-page app rule below.
+[[redirects]]
+  from = "/api/auth/*"
+  to = "https://hidden-perch-393.convex.site/api/auth/:splat"
+  status = 200
+  force = true
+
 # Single-page app: let React Router handle every path (e.g. /entregas/123).
 [[redirects]]
   from = "/*"
