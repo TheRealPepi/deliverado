@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import styles from "./Landing.module.css";
 
 /**
- * The narrated demo (a minute and a half). Its files are in `public/demo/`. The video
+ * The narrated demo (a minute and a half). Its files are in `web/public/demo/`. The video
  * itself isn't downloaded until someone presses play: only its cover is. The
  * cover's button gives way to the browser's own controls.
  */

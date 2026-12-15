@@ -74,7 +74,38 @@ Abre en el teléfono la dirección `https://<ip-de-tu-computadora>:5173` que mue
    `npx convex deploy --cmd 'npm run build'` y carpeta de salida `dist`
    (define `CONVEX_DEPLOY_KEY` en el hosting; ver la [guía de Convex](https://docs.convex.dev/production/hosting/)).
 3. En producción: `SITE_URL` = la URL pública de la app, y agrega esa URL y el redirect URI de producción en Google Cloud Console.
+   La app vive en `https://app.deliverado.com`, así que `SITE_URL` es esa dirección (ver *Las dos direcciones*).
 4. Configura el hosting para que todas las rutas sirvan `index.html` (SPA), por ejemplo en Vercel con un rewrite de `/(.*)` a `/`.
+
+## Las dos direcciones
+
+| Dirección | Qué es | Sitio de Netlify | Se construye con |
+| --- | --- | --- | --- |
+| `app.deliverado.com` | La app, con su inicio de sesión | El de la app: `netlify.toml` de la raíz | `npm run build` → `dist` |
+| `deliverado.com` | El sitio público: inicio, privacidad y términos | El del sitio público: `web/netlify.toml` (*Package directory* = `web`) | `npm run build:web` → `dist-web` |
+
+Los dos salen de este repositorio y las direcciones están en `convex/lib/origins.ts`. El inicio de sesión con Google pasa por `deliverado.com/api/auth/*` (`CUSTOM_AUTH_SITE_URL`), así que **el sitio público debe conservar esa regla** o nadie puede entrar a la app.
+
+### Cambio de dirección
+
+La app vivía en `deliverado.com` y en `bioclean-app.netlify.app`. Lo que un teléfono no ha subido solo se puede leer en la dirección donde se guardó.
+
+**Para separar los sitios, en este orden:**
+
+1. Confirma que cada chofer y vendedor ya usa el ícono nuevo, sin nada en **Por subir** en el anterior.
+2. Sube la rama `release-2-public-site` sin unirla todavía a `main`.
+3. En Netlify, crea un segundo sitio con este repositorio: *Branch to deploy* = `release-2-public-site`, *Base directory* vacío y *Package directory* = `web`. Revísalo en su dirección `.netlify.app`.
+4. En el sitio de la app, pon `app.deliverado.com` como dominio principal y quita `deliverado.com` y `www`. Agrégalos enseguida al sitio nuevo: entre una cosa y otra nadie puede iniciar sesión.
+5. En el DNS, apunta el CNAME de `www` al sitio nuevo. El registro de `deliverado.com` no cambia.
+6. Comprueba que se puede entrar a la app con Google.
+7. Une la rama a `main` y cambia el sitio nuevo a *Branch to deploy* = `main`.
+
+Si algo sale mal, regresa `deliverado.com` al sitio de la app: lo guardado en los teléfonos sigue ahí, nada lo borra.
+
+**Qué ve quien abre la app anterior:**
+
+- **En `deliverado.com`:** el navegador se deshace de la copia guardada de la app (`web/public/sw.js`) y abre el sitio público. Desde el ícono instalado pasa a la app nueva, salvo que haya quedado algo sin subir: entonces pide no borrarla y escribirnos (`src/web/oldApp.tsx`). Para recuperarlo hay que regresar `deliverado.com` al sitio de la app por un momento.
+- **En `bioclean-app.netlify.app`** (solo mientras un sitio de Netlify conserve ese nombre): la app sigue funcionando, con un aviso que guía al chofer o vendedor para cambiarse (`MovedNotice`). La oficina pasa sola a la nueva.
 
 ## Modo sin señal
 
@@ -127,7 +158,7 @@ El mapa y el buscador de direcciones de **Nueva ruta** usan Google Maps. Sin la 
 1. En [Google Cloud Console](https://console.cloud.google.com/) (sirve el mismo proyecto del login con Google), liga una **cuenta de facturación** al proyecto.
 2. En *APIs y servicios → Biblioteca* habilita **Maps JavaScript API** y **Places API (New)**.
 3. En *Credenciales* crea una **clave de API**:
-   - *Restricción de aplicación*: **Sitios web**, con `http://localhost:5173/*` y la URL pública de la app (`https://tu-dominio/*`).
+   - *Restricción de aplicación*: **Sitios web**, con `http://localhost:5173/*` y la URL pública de la app (`https://app.deliverado.com/*`).
    - *Restricción de API*: solo las dos APIs del paso 2.
 4. Recomendado: en *Google Maps Platform → Administración de mapas* crea un **ID de mapa** de tipo JavaScript. Sin él se usa el de demostración de Google.
 5. Agrega la llave en `.env.local` y en las variables de entorno del hosting (Netlify la lee al construir, así que hay que volver a publicar):
@@ -333,23 +364,22 @@ Luego publica. Si alguna fila se quedó sin empresa, Convex rechaza la publicaci
 
 ## Sitio público
 
-Lo que ve quien no ha iniciado sesión. Vive en la misma app (`src/pages/public/`), sin nada cargado de otros sitios.
+`deliverado.com`, aparte de la app y sin nada cargado de otros sitios. Las páginas están en `src/pages/public/`; lo que las arma, en `src/web/` y `web/`. Al construir se escriben como HTML terminado (`web/build.mjs`), así que se leen sin esperar a JavaScript. Para trabajar en ellas: `npm run dev:web`.
 
 | Dirección | Qué es |
 | --- | --- |
-| `/` | Página de inicio: el problema, cómo funciona, funciones, planes, oferta de lanzamiento y preguntas. Con sesión, `/` es la app. |
-| `/entrar` | Iniciar sesión con Google. A donde lleva el botón **Iniciar sesión** del encabezado. |
+| `/` | Página de inicio: el problema, cómo funciona, funciones, planes, oferta de lanzamiento y preguntas. |
 | `/privacidad` | Privacidad y manejo de datos. |
 | `/terminos` | Términos y condiciones. **Es un borrador:** debe revisarlo un abogado. |
 
 - **Qué se edita y dónde:** todo lo que cambia con el negocio está en `src/pages/public/content.ts`: el número de WhatsApp, los planes y sus precios, las notas al pie, la oferta de lanzamiento, las preguntas y los datos de quien opera el servicio (`LEGAL`: razón social, domicilio y correo, que aparecen en los términos cuando se llenan). Los textos siguen la presentación de ventas (`Deliverado_Presentacion_Ventas.pdf`): si cambia una, cambia la otra. `content.test.ts` revisa que el precio anual de cada plan sea el mensual por los meses que se cobran.
 - **Registrarse:** no hay formulario. Una empresa solo la crea un correo de `COMPANY_CREATOR_EMAILS`, así que todos los botones de registro abren WhatsApp con un mensaje ya escrito (`whatsappLink`).
 - **Oferta de lanzamiento:** cuando se acaben los lugares, pon `FOUNDER_OFFER.enabled` en `false`: la página de inicio quita su sección, sus botones y su pregunta, y los términos sus cláusulas.
-- **Video de demostración:** está en `public/demo/` (video, portada `.jpg` y subtítulos `.vtt`) y se muestra en `/#video` (`DemoVideo.tsx`). Enseña la app real con una empresa y datos ficticios. No menciona precios, la oferta ni funciones de 2027, para que no caduque. Si lo cambias, ponle otro nombre a los archivos y actualízalo en `DemoVideo.tsx`: así nadie ve una copia guardada.
+- **Video de demostración:** está en `web/public/demo/` (video, portada `.jpg` y subtítulos `.vtt`) y se muestra en `/#video` (`DemoVideo.tsx`). Enseña la app real con una empresa y datos ficticios. No menciona precios, la oferta ni funciones de 2027, para que no caduque. Si lo cambias, ponle otro nombre a los archivos y actualízalo en `DemoVideo.tsx`: así nadie ve una copia guardada.
 - **Funciones con asterisco:** las que la presentación marca "en lanzamiento durante 2027" (`upcoming` en los planes y en la lista de funciones de `LandingPage.tsx`). Quita la marca cuando una se libere.
 - **Los planes no se aplican en la app:** hoy todas las empresas tienen todas las funciones. El sitio solo describe los planes.
-- **La app instalada no muestra el sitio:** sin sesión, la app instalada en el teléfono abre directo en `/entrar` (`isStandalone`, `src/lib/standalone.ts`). Al salir de la cuenta también se llega a `/entrar`, no a la página de inicio. Cualquier otra dirección sin sesión lleva a `/entrar`.
-- **Al compartir el enlace** (WhatsApp, Facebook) se muestra `public/og-image.png` con el título y la descripción de `index.html`. La dirección completa de la imagen se arma al publicar con la variable `URL` de Netlify (`vite.config.ts`).
+- **Iniciar sesión** lleva a `app.deliverado.com/entrar`. Cualquier dirección que no sea del sitio pasa a la app (`web/netlify.toml`), para que sirvan los enlaces de antes.
+- **Título, descripción y lo que muestra un enlace compartido** (WhatsApp, Facebook): en `src/web/pages.ts`, por página. La imagen es `web/public/og-image.png`.
 - **Las pantallas de la página** (el teléfono, el panel, el mapa de la ruta) están dibujadas en HTML y SVG con datos de ejemplo; no son capturas.
 
 ## Privacidad y seguridad

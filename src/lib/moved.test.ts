@@ -75,7 +75,8 @@ describe("which address this is", () => {
 
   it("tells the new one from the old ones", () => {
     expect(at("https://app.deliverado.com")).toEqual({ app: true, legacy: false });
-    expect(at("https://deliverado.com")).toEqual({ app: false, legacy: true });
+    // The public site: the app isn't there any more.
+    expect(at("https://deliverado.com")).toEqual({ app: false, legacy: false });
     expect(at("https://bioclean-app.netlify.app")).toEqual({ app: false, legacy: true });
   });
 

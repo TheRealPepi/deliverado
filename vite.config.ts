@@ -9,14 +9,6 @@ import { APP_NAME } from "./src/lib/brand";
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    // A shared link's picture needs a full address (index.html, `og:image`).
-    // Netlify gives the site's own in URL when it builds; without it (in
-    // development) the address stays relative.
-    {
-      name: "site-url",
-      transformIndexHtml: (html: string) =>
-        html.replaceAll("%SITE_URL%", (process.env.URL ?? "").replace(/\/+$/, "")),
-    },
     ...(mode === "https" ? [basicSsl()] : []),
     // Installable app whose files are cached on the phone, so it opens without
     // signal. Data sync is handled by the outbox (src/lib/outbox.ts), not here.
@@ -55,14 +47,13 @@ export default defineConfig(({ mode }) => ({
           // The spreadsheet library is only for the office's client import and
           // its template, loaded when used: the phones don't need it offline.
           "**/exceljs*.js",
-          // Only for who shares a link to the site.
-          "og-image.png",
         ],
         navigateFallback: "index.html",
         // Google sign-in passes through deliverado.com/api/auth/* (proxied to
         // Convex in netlify.toml). Those must reach the network: answering them
         // with the app page sends the user straight back to /entrar.
-        navigateFallbackDenylist: [/^\/api\//],
+        // The other two are pages of the public site (redirects in netlify.toml).
+        navigateFallbackDenylist: [/^\/api\//, /^\/(privacidad|terminos)\/?$/],
         cleanupOutdatedCaches: true,
         // The PDF library chunk is large; it must be cached too.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

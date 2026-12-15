@@ -1,3 +1,5 @@
+# The app, app.deliverado.com. The public site (deliverado.com) is a Netlify site
+# of its own, from this same repository: web/netlify.toml.
 [build]
   # Runs the tests first: if one fails, nothing is deployed (neither the Convex
   # functions nor the site). Then deploys the Convex functions to production
@@ -20,17 +22,28 @@
 [context.deploy-preview]
   command = "npm test && npm run build"
 
-# Google sign-in goes through deliverado.com instead of the Convex address, so
-# Google's account picker says "to continue to deliverado.com". Netlify passes
-# these requests on to the production Convex deployment unchanged. Works together
-# with CUSTOM_AUTH_SITE_URL=https://deliverado.com in Convex's production
-# environment variables, and with https://deliverado.com/api/auth/callback/google
-# as an authorized redirect URI of the Google OAuth client. Must stay above the
-# single-page app rule below.
+# Google sign-in goes through deliverado.com, which has this same rule
+# (web/netlify.toml). It is here too so that sign-in can go through the app's own
+# address instead: that takes CUSTOM_AUTH_SITE_URL=https://app.deliverado.com in
+# Convex and https://app.deliverado.com/api/auth/callback/google in Google. Must
+# stay above the single-page app rule below.
 [[redirects]]
   from = "/api/auth/*"
   to = "https://hidden-perch-393.convex.site/api/auth/:splat"
   status = 200
+  force = true
+
+# Pages of the public site, from when the app had them.
+[[redirects]]
+  from = "/privacidad"
+  to = "https://deliverado.com/privacidad"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/terminos"
+  to = "https://deliverado.com/terminos"
+  status = 301
   force = true
 
 # Single-page app: let React Router handle every path (e.g. /entregas/123).
@@ -79,6 +92,8 @@
       frame-ancestors 'none'\
       """
     X-Frame-Options = "DENY"
+    # Searches should find the public site, not the app's sign-in page.
+    X-Robots-Tag = "noindex"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()"

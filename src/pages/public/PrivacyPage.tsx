@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { APP_NAME } from "../../lib/brand";
-import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import styles from "./Legal.module.css";
 import { PublicLayout } from "./PublicLayout";
 
@@ -11,7 +10,6 @@ import { PublicLayout } from "./PublicLayout";
  * providers or the practices change.
  */
 export function PrivacyPage() {
-  useDocumentTitle(`Privacidad · ${APP_NAME}`);
 
   return (
     <PublicLayout>

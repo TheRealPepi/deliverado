@@ -8,8 +8,8 @@ describe("where signing in goes back to", () => {
     for (const origin of [APP_URL, ...LEGACY_ORIGINS]) {
       expect(allowedRedirect(origin, SITE)).toBe(`${origin}/`);
     }
-    expect(allowedRedirect("https://deliverado.com/entregas?x=1", SITE)).toBe(
-      "https://deliverado.com/entregas?x=1",
+    expect(allowedRedirect("https://app.deliverado.com/entregas?x=1", SITE)).toBe(
+      "https://app.deliverado.com/entregas?x=1",
     );
   });
 
@@ -30,6 +30,8 @@ describe("where signing in goes back to", () => {
   it("is never another site, however much it looks like ours", () => {
     for (const url of [
       "https://evil.com",
+      // The public site, where nobody is signed in any more.
+      "https://deliverado.com",
       "https://app.deliverado.com.evil.com",
       "https://app.deliverado.com@evil.com",
       "https://evil-deliverado.com",

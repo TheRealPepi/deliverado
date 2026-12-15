@@ -1,5 +1,5 @@
-// The addresses the app and the public pages are served from. The app is moving
-// from the old ones to its own (see "Cambio de dirección" in the README).
+// The addresses the app and the public site are served from. The app moved from
+// the old ones to its own (see "Cambio de dirección" in the README).
 
 /** Where the app lives. */
 export const APP_URL = "https://app.deliverado.com";
@@ -12,7 +12,7 @@ export const PUBLIC_URL = "https://deliverado.com";
  * What a phone hasn't uploaded is tied to the address it was saved at, so the
  * app keeps working at these until everyone has moved.
  */
-export const LEGACY_ORIGINS = [PUBLIC_URL, "https://bioclean-app.netlify.app"];
+export const LEGACY_ORIGINS = ["https://bioclean-app.netlify.app"];
 
 /**
  * Where to go back to after signing in with Google: `redirectTo` if it is one

@@ -1,0 +1,53 @@
+# The public site, deliverado.com: home, privacy and terms. It is a Netlify site
+# of its own, apart from the app's (the netlify.toml at the root). To create it,
+# choose this same repository and set "Package directory" = web, leaving "Base
+# directory" empty: the commands run at the root, with this file.
+[build]
+  command = "npm test && npm run build:web"
+  publish = "dist-web"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Google sign-in of the app (app.deliverado.com) goes through this address, so
+# Google says "to continue to deliverado.com". Without this rule nobody can sign
+# in. Works together with CUSTOM_AUTH_SITE_URL=https://deliverado.com in Convex's
+# production environment variables, and with
+# https://deliverado.com/api/auth/callback/google as an authorized redirect URI
+# of the Google OAuth client.
+[[redirects]]
+  from = "/api/auth/*"
+  to = "https://hidden-perch-393.convex.site/api/auth/:splat"
+  status = 200
+  force = true
+
+# Anything that isn't one of this site's files is a page of the app, from when
+# it lived here: /entrar, a saved link to a delivery…
+[[redirects]]
+  from = "/*"
+  to = "https://app.deliverado.com/:splat"
+  status = 302
+
+# Browsers that had the app must find the worker that removes it (web/public/sw.js).
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Everything the site loads is its own. 'unsafe-inline' styles: React's style attributes.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = """\
+      default-src 'self'; \
+      style-src 'self' 'unsafe-inline'; \
+      object-src 'none'; \
+      base-uri 'self'; \
+      form-action 'self'; \
+      frame-ancestors 'none'\
+      """
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"

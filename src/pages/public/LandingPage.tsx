@@ -37,7 +37,7 @@ import styles from "./Landing.module.css";
 import { PublicLayout, WhatsAppLink } from "./PublicLayout";
 
 /**
- * The public home page (`/` for who isn't signed in): what the product solves,
+ * The public home page: what the product solves,
  * how it works, what it costs and how to start. Its words follow the sales
  * presentation; the prices, the launch offer and the questions come from
  * `content.ts`. The screens it shows are drawn here with sample data, not
