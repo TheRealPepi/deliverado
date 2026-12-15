@@ -76,13 +76,12 @@ describe("which address this is", () => {
   it("tells the new one from the old ones", () => {
     expect(at("https://app.deliverado.com")).toEqual({ app: true, legacy: false });
     expect(at("https://deliverado.com")).toEqual({ app: false, legacy: true });
-    expect(at("https://bioclean-app.netlify.app")).toEqual({ app: false, legacy: true });
   });
 
   it("leaves development and previews as they were", () => {
     for (const origin of [
       "http://localhost:5173",
-      "https://deploy-preview-3--bioclean-app.netlify.app",
+      "https://deploy-preview-3--deliverado.netlify.app",
     ]) {
       expect(at(origin)).toEqual({ app: false, legacy: false });
     }

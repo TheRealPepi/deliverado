@@ -74,7 +74,26 @@ Abre en el teléfono la dirección `https://<ip-de-tu-computadora>:5173` que mue
    `npx convex deploy --cmd 'npm run build'` y carpeta de salida `dist`
    (define `CONVEX_DEPLOY_KEY` en el hosting; ver la [guía de Convex](https://docs.convex.dev/production/hosting/)).
 3. En producción: `SITE_URL` = la URL pública de la app, y agrega esa URL y el redirect URI de producción en Google Cloud Console.
+   La app vive en `https://app.deliverado.com`, así que `SITE_URL` es esa dirección (ver *Cambio de dirección*).
 4. Configura el hosting para que todas las rutas sirvan `index.html` (SPA), por ejemplo en Vercel con un rewrite de `/(.*)` a `/`.
+
+## Cambio de dirección
+
+La app se está mudando de `deliverado.com` a **`app.deliverado.com`**. Las direcciones están en `convex/lib/origins.ts`. Lo que un teléfono no ha subido solo se puede leer en la dirección donde se guardó, por eso la anterior sigue funcionando hasta que todos se cambien. (También estuvo en `bioclean-app.netlify.app`; ese nombre ya no es nuestro y cualquiera puede tomarlo, así que no debe volver a la lista de direcciones permitidas.)
+
+**Para publicarlo, en este orden** (si `app.deliverado.com` no responde todavía al publicar, la oficina y el botón *Iniciar sesión* quedan sin acceso):
+
+1. En el DNS del dominio: registro CNAME `app` → `deliverado.netlify.app`.
+2. En Netlify, en el sitio de la app: agrega `app.deliverado.com` como alias del dominio y espera su certificado. Comprueba que abre en el navegador. `deliverado.com` sigue como principal.
+3. En Google Cloud: agrega `https://app.deliverado.com/*` a la llave de Maps y `https://app.deliverado.com` a los *Authorized JavaScript origins*.
+4. Publica esta versión.
+5. Al terminar: `npx convex env set --prod SITE_URL https://app.deliverado.com`. `CUSTOM_AUTH_SITE_URL` se queda en `https://deliverado.com`.
+
+**Qué ve cada quien en una dirección anterior:**
+
+- **Oficina:** pasa sola a la misma página en la nueva y entra una vez más con Google.
+- **Choferes y vendedores:** siguen trabajando, con un aviso en su pantalla de inicio (`MovedNotice`). Mientras haya algo sin subir o sin terminar, pide completarlo; después da los pasos para instalar la nueva. La app anterior se borra **al final**: en iPhone, borrarla elimina lo que tenga guardado.
+- **Quien inicia sesión** regresa a la dirección donde estaba, para que pueda subir lo que dejó ahí.
 
 ## Modo sin señal
 
@@ -127,7 +146,7 @@ El mapa y el buscador de direcciones de **Nueva ruta** usan Google Maps. Sin la 
 1. En [Google Cloud Console](https://console.cloud.google.com/) (sirve el mismo proyecto del login con Google), liga una **cuenta de facturación** al proyecto.
 2. En *APIs y servicios → Biblioteca* habilita **Maps JavaScript API** y **Places API (New)**.
 3. En *Credenciales* crea una **clave de API**:
-   - *Restricción de aplicación*: **Sitios web**, con `http://localhost:5173/*` y la URL pública de la app (`https://tu-dominio/*`).
+   - *Restricción de aplicación*: **Sitios web**, con `http://localhost:5173/*` y la URL pública de la app (`https://app.deliverado.com/*`).
    - *Restricción de API*: solo las dos APIs del paso 2.
 4. Recomendado: en *Google Maps Platform → Administración de mapas* crea un **ID de mapa** de tipo JavaScript. Sin él se usa el de demostración de Google.
 5. Agrega la llave en `.env.local` y en las variables de entorno del hosting (Netlify la lee al construir, así que hay que volver a publicar):
@@ -338,7 +357,7 @@ Lo que ve quien no ha iniciado sesión. Vive en la misma app (`src/pages/public/
 | Dirección | Qué es |
 | --- | --- |
 | `/` | Página de inicio: el problema, cómo funciona, funciones, planes, oferta de lanzamiento y preguntas. Con sesión, `/` es la app. |
-| `/entrar` | Iniciar sesión con Google. A donde lleva el botón **Iniciar sesión** del encabezado. |
+| `/entrar` | Iniciar sesión con Google. En `deliverado.com`, el botón **Iniciar sesión** lleva al de `app.deliverado.com`, salvo que el teléfono tenga algo sin subir. |
 | `/privacidad` | Privacidad y manejo de datos. |
 | `/terminos` | Términos y condiciones. **Es un borrador:** debe revisarlo un abogado. |
 

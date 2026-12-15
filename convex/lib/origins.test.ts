@@ -30,6 +30,8 @@ describe("where signing in goes back to", () => {
   it("is never another site, however much it looks like ours", () => {
     for (const url of [
       "https://evil.com",
+      // Ours once; the name is free for anyone to take.
+      "https://bioclean-app.netlify.app",
       "https://app.deliverado.com.evil.com",
       "https://app.deliverado.com@evil.com",
       "https://evil-deliverado.com",
