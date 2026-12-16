@@ -33,7 +33,8 @@
   margin: 0 0 14px;
 }
 
-.doc ul {
+.doc ul,
+.doc ol {
   margin: 0 0 14px;
   padding-left: 22px;
 }
