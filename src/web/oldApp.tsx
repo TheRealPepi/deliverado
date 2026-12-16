@@ -1,8 +1,15 @@
 import { createRoot } from "react-dom/client";
 import { APP_URL } from "../../convex/lib/origins";
-import { readPhone } from "../lib/moved";
+import { isActive, isWaiting, listAllLocalVisits } from "../lib/localVisit";
+import { listWholeOutbox } from "../lib/outbox";
 import { MESSAGES, whatsappLink } from "../pages/public/content";
 import styles from "../pages/public/Legal.module.css";
+
+/** Deliveries and visits on this phone that the server doesn't have, whoever registered them. */
+async function countUnsent(): Promise<number> {
+  const [deliveries, visits] = await Promise.all([listWholeOutbox(), listAllLocalVisits()]);
+  return deliveries.length + visits.filter((v) => isActive(v) || isWaiting(v)).length;
+}
 
 /**
  * Who opens the app they had installed from this address goes to the new one.
@@ -10,10 +17,8 @@ import styles from "../pages/public/Legal.module.css";
  * read at this address, so they must not delete the app before we recover it.
  */
 export async function leaveOldApp(root: HTMLElement) {
-  const left = await readPhone().then(
-    ({ deliveries, visits }) => deliveries.length + visits.length,
-    () => 0, // Storage unavailable: nothing can be waiting in it either.
-  );
+  // Storage unavailable: nothing can be waiting in it either.
+  const left = await countUnsent().catch(() => 0);
   if (left === 0) {
     window.location.replace(APP_URL);
     return;

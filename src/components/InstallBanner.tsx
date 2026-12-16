@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { onLegacyHost } from "../lib/moved";
-import { isIos, isStandalone } from "../lib/standalone";
+import { isStandalone } from "../lib/standalone";
 import { CloseIcon } from "./Icons";
 import styles from "./InstallBanner.module.css";
 
@@ -18,6 +17,10 @@ window.addEventListener("appinstalled", () => {
   installPrompt = null;
   listeners.forEach((l) => l());
 });
+
+const isIos = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 const DISMISS_KEY = "bioclean-install-dismissed";
 const DISMISS_DAYS = 3;
@@ -44,8 +47,7 @@ export function InstallBanner() {
     return () => void listeners.delete(listener);
   }, []);
 
-  // At an old address they are asked to change to the new one instead (`MovedNotice`).
-  if (dismissed || isStandalone() || onLegacyHost()) return null;
+  if (dismissed || isStandalone()) return null;
   const ios = isIos();
   if (!ios && !installPrompt) return null;
 

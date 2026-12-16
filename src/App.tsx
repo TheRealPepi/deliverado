@@ -3,12 +3,10 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../convex/_generated/api";
-import { APP_URL } from "../convex/lib/origins";
 import { CenteredSpinner, FullScreenSpinner } from "./components/Spinner";
 import { setTimeZone } from "./lib/dates";
 import { fieldWork, memberFrom, upgradeCachedMe, type Me } from "./lib/me";
 import { clearCache, readCache, writeCache } from "./lib/offlineCache";
-import { onLegacyHost } from "./lib/moved";
 import { clearPhotos } from "./lib/photos";
 import { OutboxProvider } from "./lib/OutboxProvider";
 import { useClientContacts } from "./lib/useClientContacts";
@@ -116,8 +114,7 @@ export default function App() {
     case "owner":
     case "admin":
     case "office":
-      // The office keeps nothing on the device, so it changes address right away.
-      return onLegacyHost() ? <GoToNewAddress /> : <OfficeApp me={me} />;
+      return <OfficeApp me={me} />;
     case "driver":
     case "sales":
     case "driverSales":
@@ -127,15 +124,6 @@ export default function App() {
       me.memberRole satisfies never;
       return <UpdateAppPage />;
   }
-}
-
-/** Opens this same page at the app's new address, where they sign in once more. */
-function GoToNewAddress() {
-  useEffect(() => {
-    const { pathname, search, hash } = window.location;
-    window.location.replace(APP_URL + pathname + search + hash);
-  }, []);
-  return <FullScreenSpinner />;
 }
 
 function OfficeApp({ me }: { me: Me }) {

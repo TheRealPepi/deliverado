@@ -88,7 +88,7 @@ Los dos salen de este repositorio y las direcciones están en `convex/lib/origin
 
 ### Cambio de dirección
 
-La app vivía en `deliverado.com` y en `bioclean-app.netlify.app`. Lo que un teléfono no ha subido solo se puede leer en la dirección donde se guardó.
+La app vivía en `deliverado.com` (y antes en `bioclean-app.netlify.app`, un nombre que ya no es nuestro: nunca lo agregues como dirección permitida de nada). Lo que un teléfono no ha subido solo se puede leer en la dirección donde se guardó.
 
 **Para separar los sitios, en este orden:**
 
@@ -102,10 +102,7 @@ La app vivía en `deliverado.com` y en `bioclean-app.netlify.app`. Lo que un tel
 
 Si algo sale mal, regresa `deliverado.com` al sitio de la app: lo guardado en los teléfonos sigue ahí, nada lo borra.
 
-**Qué ve quien abre la app anterior:**
-
-- **En `deliverado.com`:** el navegador se deshace de la copia guardada de la app (`web/public/sw.js`) y abre el sitio público. Desde el ícono instalado pasa a la app nueva, salvo que haya quedado algo sin subir: entonces pide no borrarla y escribirnos (`src/web/oldApp.tsx`). Para recuperarlo hay que regresar `deliverado.com` al sitio de la app por un momento.
-- **En `bioclean-app.netlify.app`** (solo mientras un sitio de Netlify conserve ese nombre): la app sigue funcionando, con un aviso que guía al chofer o vendedor para cambiarse (`MovedNotice`). La oficina pasa sola a la nueva.
+**Qué ve quien abre la app anterior en `deliverado.com`:** el navegador se deshace de la copia guardada de la app (`web/public/sw.js`) y abre el sitio público. Desde el ícono instalado pasa a la app nueva, salvo que haya quedado algo sin subir: entonces pide no borrarla y escribirnos (`src/web/oldApp.tsx`). Para recuperarlo hay que regresar `deliverado.com` al sitio de la app por un momento, con la versión anterior a esta.
 
 ## Modo sin señal
 

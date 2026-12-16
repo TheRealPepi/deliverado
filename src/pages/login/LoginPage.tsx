@@ -2,7 +2,6 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useState } from "react";
 import { PUBLIC_URL } from "../../../convex/lib/origins";
 import { APP_NAME } from "../../lib/brand";
-import { onAppHost, onLegacyHost } from "../../lib/moved";
 import { isStandalone } from "../../lib/standalone";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { MESSAGES, whatsappLink } from "../public/content";
@@ -18,13 +17,6 @@ export function GoogleLogo() {
     </svg>
   );
 }
-
-/**
- * Where Google sends them back to: the address they are at, which may be an old
- * one with deliveries still to upload. Elsewhere (development) it is `SITE_URL`.
- */
-const signInParams = () =>
-  onAppHost() || onLegacyHost() ? { redirectTo: window.location.origin } : undefined;
 
 /**
  * Sign-in (/entrar), with Google. Who has no account can't make one here: a
@@ -55,7 +47,7 @@ export function LoginPage() {
           disabled={pending}
           onClick={() => {
             setPending(true);
-            void signIn("google", signInParams()).catch(() => setPending(false));
+            void signIn("google").catch(() => setPending(false));
           }}
         >
           <GoogleLogo />
