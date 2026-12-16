@@ -18,7 +18,6 @@ export type MapClient = {
   /** Said after the name when the pointer is over it. */
   note?: string;
 };
-const titled = (client: MapClient) => (client.note ? `${client.name} · ${client.note}` : client.name);
 
 // Shown until there's something to frame: the company's service area if it
 // has one, or else the whole country.
@@ -47,6 +46,44 @@ function badge(text: string, className: string, color?: string): HTMLElement {
   return element;
 }
 const CENTRED = { anchorLeft: "-50%", anchorTop: "-50%" };
+
+/**
+ * A badge for a client, with its name in a label that shows at once while the
+ * pointer is over it (see `labelOnHover`). The label's text is also what
+ * screen readers say for the marker, so it takes no title: the browser's own
+ * tooltip would show up a second later on top of this one.
+ */
+function clientBadge(text: string, className: string, name: string, client: MapClient): HTMLElement {
+  const element = badge(text, className, client.color);
+  const label = document.createElement("span");
+  label.className = styles.label;
+  label.textContent = name;
+  if (client.note) {
+    const note = document.createElement("span");
+    note.className = styles.note;
+    note.textContent = client.note;
+    label.append(note);
+  }
+  element.append(label);
+  return element;
+}
+
+/**
+ * Shows a client badge's label while the pointer is over its marker or it has
+ * the keyboard's focus, and brings the marker forward meanwhile: each marker
+ * is its own layer, and the dots next to it would cover the label.
+ */
+function labelOnHover(marker: google.maps.marker.AdvancedMarkerElement, content: HTMLElement) {
+  const zIndex = marker.zIndex;
+  const show = (shown: boolean) => () => {
+    content.classList.toggle(styles.shown, shown);
+    marker.zIndex = shown ? 3000 : zIndex;
+  };
+  marker.addEventListener("pointerenter", show(true));
+  marker.addEventListener("pointerleave", show(false));
+  marker.addEventListener("focusin", show(true));
+  marker.addEventListener("focusout", show(false));
+}
 
 /**
  * For taking things off the map. When Google rejects the key it tears the map
@@ -161,14 +198,15 @@ export function RouteMap({
     const markers: google.maps.marker.AdvancedMarkerElement[] = [];
 
     for (const client of others) {
+      const content = clientBadge("", styles.dot, client.name, client);
       const marker = new AdvancedMarkerElement({
         map,
         position: client.location,
-        content: badge("", styles.dot, client.color),
-        title: titled(client),
+        content,
         gmpClickable: true,
         ...CENTRED,
       });
+      labelOnHover(marker, content);
       marker.addEventListener("gmp-click", toggle(client.id));
       markers.push(marker);
     }
@@ -204,15 +242,16 @@ export function RouteMap({
     }
 
     stops.forEach((stop, i) => {
+      const content = clientBadge(String(i + 1), styles.pin, `${i + 1}. ${stop.name}`, stop);
       const marker = new AdvancedMarkerElement({
         map,
         position: stop.location,
-        content: badge(String(i + 1), styles.pin),
-        title: `${i + 1}. ${titled(stop)}`,
+        content,
         gmpClickable: true,
         zIndex: 1000,
         ...CENTRED,
       });
+      labelOnHover(marker, content);
       marker.addEventListener("gmp-click", toggle(stop.id));
       markers.push(marker);
     });
