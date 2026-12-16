@@ -22,11 +22,13 @@
 [context.deploy-preview]
   command = "npm test && npm run build"
 
-# Google sign-in goes through deliverado.com, which has this same rule
-# (web/netlify.toml). It is here too so that sign-in can go through the app's own
-# address instead: that takes CUSTOM_AUTH_SITE_URL=https://app.deliverado.com in
-# Convex and https://app.deliverado.com/api/auth/callback/google in Google. Must
-# stay above the single-page app rule below.
+# Google sign-in goes through the app's own address, and must stay there: through
+# any other (deliverado.com included) the app installed on an iPhone loses the
+# sign-in cookie on the way and returns to /entrar. Works together with
+# CUSTOM_AUTH_SITE_URL=https://app.deliverado.com in Convex's production
+# environment variables, and with
+# https://app.deliverado.com/api/auth/callback/google as an authorized redirect
+# URI of the Google OAuth client. Must stay above the single-page app rule below.
 [[redirects]]
   from = "/api/auth/*"
   to = "https://hidden-perch-393.convex.site/api/auth/:splat"

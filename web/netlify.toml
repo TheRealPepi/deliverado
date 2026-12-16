@@ -9,12 +9,10 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Google sign-in of the app (app.deliverado.com) goes through this address, so
-# Google says "to continue to deliverado.com". Without this rule nobody can sign
-# in. Works together with CUSTOM_AUTH_SITE_URL=https://deliverado.com in Convex's
-# production environment variables, and with
-# https://deliverado.com/api/auth/callback/google as an authorized redirect URI
-# of the Google OAuth client.
+# Google sign-in of the app used to go through this address. It now goes through
+# app.deliverado.com (netlify.toml at the root), because from here the app
+# installed on an iPhone can't sign in. The rule stays so that going back only
+# takes changing CUSTOM_AUTH_SITE_URL in Convex.
 [[redirects]]
   from = "/api/auth/*"
   to = "https://hidden-perch-393.convex.site/api/auth/:splat"

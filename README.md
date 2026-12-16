@@ -84,7 +84,12 @@ Abre en el teléfono la dirección `https://<ip-de-tu-computadora>:5173` que mue
 | `app.deliverado.com` | La app, con su inicio de sesión | El de la app: `netlify.toml` de la raíz | `npm run build` → `dist` |
 | `deliverado.com` | El sitio público: inicio, privacidad y términos | El del sitio público: `web/netlify.toml` (*Package directory* = `web`) | `npm run build:web` → `dist-web` |
 
-Los dos salen de este repositorio y las direcciones están en `convex/lib/origins.ts`. El inicio de sesión con Google pasa por `deliverado.com/api/auth/*` (`CUSTOM_AUTH_SITE_URL`), así que **el sitio público debe conservar esa regla** o nadie puede entrar a la app.
+Los dos salen de este repositorio y las direcciones están en `convex/lib/origins.ts`. El inicio de sesión con Google pasa por la dirección de la app, `app.deliverado.com/api/auth/*`. Necesita las dos cosas, en este orden:
+
+1. En Google Cloud, `https://app.deliverado.com/api/auth/callback/google` en los *Authorized redirect URIs*. Si falta, nadie puede entrar (`redirect_uri_mismatch`).
+2. En Convex: `npx convex env set --prod CUSTOM_AUTH_SITE_URL https://app.deliverado.com`.
+
+**No lo pases por otra dirección, ni siquiera `deliverado.com`:** en el iPhone, la app instalada abre cualquier otra dirección en una ventana aparte, se pierde la cookie del inicio de sesión y la app regresa a `/entrar` sin ningún aviso.
 
 ### Cambio de dirección
 

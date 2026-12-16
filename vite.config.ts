@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => ({
           "**/exceljs*.js",
         ],
         navigateFallback: "index.html",
-        // Google sign-in passes through deliverado.com/api/auth/* (proxied to
+        // Google sign-in passes through this address's /api/auth/* (proxied to
         // Convex in netlify.toml). Those must reach the network: answering them
         // with the app page sends the user straight back to /entrar.
         // The other two are pages of the public site (redirects in netlify.toml).
