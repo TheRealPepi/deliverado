@@ -1,10 +1,8 @@
-import { useConvexAuth } from "convex/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { APP_URL } from "../../../convex/lib/origins";
 import { CloseIcon, MenuIcon, WhatsAppIcon } from "../../components/Icons";
 import { APP_NAME, APP_TAGLINE } from "../../lib/brand";
-import { onLegacyHost, readPhone } from "../../lib/moved";
 import { FOUNDER_OFFER, MESSAGES, WHATSAPP_DISPLAY, whatsappLink } from "./content";
 import styles from "./PublicLayout.module.css";
 
@@ -44,29 +42,8 @@ export function WhatsAppLink({
   );
 }
 
-/**
- * "Iniciar sesión": at the app's new address. But who signed out with something
- * still to upload on this phone has to sign in here, where it was saved.
- */
-function SignInLink({ className, onClick }: { className?: string; onClick?: () => void }) {
-  const [here, setHere] = useState(!onLegacyHost());
-  useEffect(() => {
-    if (!onLegacyHost()) return;
-    readPhone().then(
-      ({ deliveries, visits }) => setHere(deliveries.length + visits.length > 0),
-      () => {}, // Storage unavailable: nothing can be waiting in it either.
-    );
-  }, []);
-  return here ? (
-    <Link to="/entrar" className={className} onClick={onClick}>
-      Iniciar sesión
-    </Link>
-  ) : (
-    <a href={`${APP_URL}/entrar`} className={className} onClick={onClick}>
-      Iniciar sesión
-    </a>
-  );
-}
+/** "Iniciar sesión": at the app, which has its own address. */
+const SIGN_IN_URL = `${APP_URL}/entrar`;
 
 /**
  * Where a public page opens: at the section its address names (`/#precios`),
@@ -92,11 +69,9 @@ function useScrollOnNavigate() {
 
 /**
  * The header and the footer of the pages anyone can open: the home page, the
- * privacy page and the terms. Who is signed in gets a way back to the app
- * instead of the invitation to sign in or to sign up.
+ * privacy page and the terms.
  */
 export function PublicLayout({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useConvexAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   useScrollOnNavigate();
@@ -118,57 +93,39 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <span className={styles.brandTagline}>{APP_TAGLINE}</span>
             </span>
           </Link>
-          {isAuthenticated ? (
-            <div className={styles.actions}>
-              <Link to="/" className="btn btn-primary">
-                Abrir la app
-              </Link>
-            </div>
-          ) : (
-            <>
-              <nav className={styles.nav} aria-label="Secciones">
-                {sectionLinks}
-              </nav>
-              <div className={styles.actions}>
-                <SignInLink className="btn btn-ghost" onClick={closeMenu} />
-                <WhatsAppLink
-                  message={MESSAGES.trial}
-                  className={`btn btn-primary ${styles.signup}`}
-                >
-                  {SIGNUP_LABEL}
-                </WhatsAppLink>
-                <button
-                  type="button"
-                  className={styles.menuButton}
-                  aria-label={menuOpen ? "Cerrar el menú" : "Abrir el menú"}
-                  aria-expanded={menuOpen}
-                  aria-controls="menu-publico"
-                  onClick={() => setMenuOpen((open) => !open)}
-                >
-                  {menuOpen ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-        {!isAuthenticated && (
-          <nav
-            id="menu-publico"
-            className={styles.menu}
-            aria-label="Secciones"
-            hidden={!menuOpen}
-          >
+          <nav className={styles.nav} aria-label="Secciones">
             {sectionLinks}
-            <WhatsAppLink
-              message={MESSAGES.trial}
-              className="btn btn-primary btn-lg"
-              onClick={closeMenu}
-            >
-              <WhatsAppIcon size={20} />
+          </nav>
+          <div className={styles.actions}>
+            <a href={SIGN_IN_URL} className="btn btn-ghost">
+              Iniciar sesión
+            </a>
+            <WhatsAppLink message={MESSAGES.trial} className={`btn btn-primary ${styles.signup}`}>
               {SIGNUP_LABEL}
             </WhatsAppLink>
-          </nav>
-        )}
+            <button
+              type="button"
+              className={styles.menuButton}
+              aria-label={menuOpen ? "Cerrar el menú" : "Abrir el menú"}
+              aria-expanded={menuOpen}
+              aria-controls="menu-publico"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
+            </button>
+          </div>
+        </div>
+        <nav id="menu-publico" className={styles.menu} aria-label="Secciones" hidden={!menuOpen}>
+          {sectionLinks}
+          <WhatsAppLink
+            message={MESSAGES.trial}
+            className="btn btn-primary btn-lg"
+            onClick={closeMenu}
+          >
+            <WhatsAppIcon size={20} />
+            {SIGNUP_LABEL}
+          </WhatsAppLink>
+        </nav>
       </header>
 
       {children}
@@ -183,16 +140,14 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <p>{APP_TAGLINE}</p>
             <p className={styles.made}>Hecha en México.</p>
           </div>
-          {!isAuthenticated && (
-            <div>
-              <h2>Producto</h2>
-              <ul>
-                {sectionLinks.map((link) => (
-                  <li key={link.key}>{link}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <div>
+            <h2>Producto</h2>
+            <ul>
+              {sectionLinks.map((link) => (
+                <li key={link.key}>{link}</li>
+              ))}
+            </ul>
+          </div>
           <div>
             <h2>Legal</h2>
             <ul>
@@ -211,11 +166,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 <WhatsAppLink message={MESSAGES.trial}>WhatsApp {WHATSAPP_DISPLAY}</WhatsAppLink>
               </li>
               <li>
-                {isAuthenticated ? (
-                  <Link to="/">Abrir la app</Link>
-                ) : (
-                  <SignInLink />
-                )}
+                <a href={SIGN_IN_URL}>Iniciar sesión</a>
               </li>
             </ul>
           </div>

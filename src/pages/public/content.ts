@@ -20,6 +20,7 @@ export function whatsappLink(message: string): string {
 export const MESSAGES = {
   trial: "Hola, quiero probar Deliverado con mi equipo.",
   founder: "Hola, quiero apartar un lugar de fundador en Deliverado.",
+  leftBehind: "Hola, la app anterior de Deliverado dice que tengo registros sin subir.",
   account: "Hola, quiero una cuenta de Deliverado para mi empresa.",
   terms: "Hola, tengo una duda sobre los términos de Deliverado.",
   plan: (name: string) => `Hola, me interesa el plan ${name} de Deliverado.`,

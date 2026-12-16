@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { APP_NAME } from "../../lib/brand";
-import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { FOUNDER_OFFER, LEGAL, MESSAGES, PLANS, pesos, WHATSAPP_DISPLAY } from "./content";
 import styles from "./Legal.module.css";
 import { PublicLayout, WhatsAppLink } from "./PublicLayout";
@@ -12,7 +11,6 @@ import { PublicLayout, WhatsAppLink } from "./PublicLayout";
  * the plans in `content.ts` and as the privacy page.
  */
 export function TermsPage() {
-  useDocumentTitle(`Términos y condiciones · ${APP_NAME}`);
   const offer = FOUNDER_OFFER.enabled;
   const prices = PLANS.map((p) => `${p.name}, ${pesos(p.monthly)} al mes`).join("; ");
 

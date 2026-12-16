@@ -6,7 +6,6 @@ import { ClientListInfo } from "../../components/FieldHome";
 import styles from "../../components/FieldHome.module.css";
 import { CheckIcon } from "../../components/Icons";
 import { InstallBanner } from "../../components/InstallBanner";
-import { MovedNotice } from "../../components/MovedNotice";
 import { formatLongDate, isoDate } from "../../lib/dates";
 import { doneToast, onPhone, type DoneState } from "../../lib/fieldHome";
 import type { FieldWork, Me } from "../../lib/me";
@@ -60,7 +59,6 @@ export function FieldHomePage({
   const now = useNow(30_000);
   const today = isoDate(now);
   const both = work.deliver && work.visit;
-  const [draftsDiscarded, setDraftsDiscarded] = useState(0);
 
   // Confirmation of what a wizard just saved.
   const [toast, setToast] = useState(() => doneToast(location.state as DoneState | null));
@@ -103,12 +101,9 @@ export function FieldHomePage({
       </div>
 
       <InstallBanner />
-      <MovedNotice me={me} work={work} draftsDiscarded={draftsDiscarded} />
 
       {work.visit && <ActiveVisitCard />}
-      {work.deliver && (
-        <DeliveryDraftCard me={me} onDiscard={() => setDraftsDiscarded((n) => n + 1)} />
-      )}
+      {work.deliver && <DeliveryDraftCard me={me} />}
 
       {activeRoutes.map((route) =>
         routeKind(route) === "visits" ? (

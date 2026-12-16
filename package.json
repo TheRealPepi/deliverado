@@ -7,7 +7,9 @@
     "dev": "vite",
     "dev:https": "vite --host --mode https",
     "convex": "convex dev",
+    "dev:web": "vite --config vite.web.config.ts --port 5174",
     "build": "tsc -b && vite build",
+    "build:web": "tsc -b && node web/build.mjs",
     "typecheck": "tsc -b && tsc -p convex --noEmit",
     "preview": "vite preview",
     "test": "vitest run"
