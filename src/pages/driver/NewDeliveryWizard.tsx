@@ -5,7 +5,6 @@ import { ClientCombobox } from "../../components/ClientCombobox";
 import { CloseIcon } from "../../components/Icons";
 import { PaymentSelect } from "../../components/PaymentSelect";
 import { FullScreenSpinner, Spinner } from "../../components/Spinner";
-import { contactsOf, NO_PERSON, type ClientContacts } from "../../lib/contacts";
 import {
   clearDraft,
   draftHasContent,
@@ -43,13 +42,10 @@ export function NewDeliveryWizard({
   me,
   clients,
   vehicles,
-  contacts,
 }: {
   me: Me;
   clients: ClientList | undefined;
   vehicles: Vehicle[] | undefined;
-  /** Everyone saved at every client, to pick who receives. */
-  contacts: ClientContacts | undefined;
 }) {
   const navigate = useNavigate();
   const online = useOnline();
@@ -197,8 +193,6 @@ export function NewDeliveryWizard({
                 clientName: v.clientName,
                 // A follow-up is of a delivery to that client: ask again.
                 invoices: draft.invoices.map(({ followUp: _, ...invoice }) => invoice),
-                // Who receives is one of that client's people.
-                receiver: undefined,
                 // The location depends on the client.
                 location: undefined,
                 locationSource: undefined,
@@ -225,12 +219,8 @@ export function NewDeliveryWizard({
 
         {step.key === "receiverPhoto" && (
           <ReceiverStep
-            saved={contactsOf(contacts, draft.clientId)}
-            phoneCountryCode={phoneCountryCode}
             photo={draft.photos.receiver}
             onPhoto={(receiver) => patch({ photos: { ...draft.photos, receiver } })}
-            value={draft.receiver ?? NO_PERSON}
-            onChange={(receiver) => patch({ receiver })}
           />
         )}
 

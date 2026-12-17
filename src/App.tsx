@@ -198,7 +198,6 @@ function FieldApp({ me }: { me: Me }) {
               me={me}
               clients={clientList.clients}
               vehicles={vehicles}
-              contacts={contacts}
             />
           }
         />

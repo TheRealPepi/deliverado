@@ -14,7 +14,6 @@ const filled = (): Draft => ({
   clientName: "Hotel Cozumel",
   invoices: [{ number: "F-1", photo }],
   photos: { receiver: photo, goods: [photo, photo] },
-  receiver: { name: "Pedro Canul", role: "", whatsapp: "" },
   location: { lat: 20.5, lng: -86.95 },
   locationSource: "nueva",
   payment: "pagado",
@@ -68,10 +67,6 @@ test.each<[string, Partial<Draft>]>([
   ["a factura photo", { invoices: [{ number: "F-1" }] }],
   ["a photo of the goods", { photos: { receiver: photo, goods: [] } }],
   ["the photo of who receives", { photos: { goods: [photo] } }],
-  // Also a delivery started before the app asked who receives.
-  ["who receives", { receiver: undefined }],
-  ["the name of who receives", { receiver: { name: " ", role: "Almacén", whatsapp: "987 123 4567" } }],
-  ["a WhatsApp that can be written to, if one is given", { receiver: { name: "Pedro", role: "", whatsapp: "12345" } }],
   ["the location", { location: undefined }],
   ["the payment", { payment: undefined }],
 ])("the driver can't reach the client's screen without %s", (_what, missing) => {
@@ -79,13 +74,10 @@ test.each<[string, Partial<Draft>]>([
   expect(isStepValid("review", { ...filled(), ...missing }, undefined, [], "52")).toBe(false);
 });
 
-test("of who receives only the name is needed, picked from the client's people or typed", () => {
-  const withReceiver = (receiver: Draft["receiver"]) =>
-    isStepValid("receiverPhoto", { ...filled(), receiver }, undefined, [], "52");
-  expect(withReceiver({ name: "Pedro Canul", role: "", whatsapp: "" })).toBe(true);
-  expect(withReceiver({ contactId: "c1", name: "Ana López", role: "Compras", whatsapp: "+529871234567" })).toBe(true);
-  expect(withReceiver({ name: "Pedro Canul", role: "Almacén", whatsapp: "987 123 4567" })).toBe(true);
-  expect(withReceiver({ name: "", role: "Almacén", whatsapp: "" })).toBe(false);
+test("of who receives only the photo is needed, not their name", () => {
+  expect(isStepValid("receiverPhoto", filled(), undefined, [], "52")).toBe(true);
+  expect(isStepValid("review", { ...filled(), receiver: undefined }, undefined, [], "52")).toBe(true);
+  expect(isStepValid("receiverPhoto", { ...filled(), photos: { goods: [photo] } }, undefined, [], "52")).toBe(false);
 });
 
 test("a delivery is confirmed only with the client's answer and a signature for what's on screen", () => {

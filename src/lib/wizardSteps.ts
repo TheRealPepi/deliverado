@@ -1,6 +1,5 @@
 // The steps of the new-delivery wizard and what each one needs before the
 // driver (or, on the last one, the client) can go on.
-import { receiverProblem } from "../../convex/lib/contacts";
 import { cleanInvoice } from "../../convex/lib/text";
 import type { Draft } from "./draft";
 import { clientStepMissing } from "./signature";
@@ -28,11 +27,11 @@ export const STEPS: { key: StepKey; title: string; hint?: string }[] = [
     title: "Fotos de la mercancía",
     hint: "La mercancía entregada. Puedes tomar varias fotos.",
   },
-  // Still named after its photo, which was all it asked for at first.
+  // Only a photo: the driver no longer picks or types who received.
   {
     key: "receiverPhoto",
     title: "¿Quién recibe?",
-    hint: "Una foto de quien recibe la mercancía o de su gafete, y su nombre.",
+    hint: "Una foto de quien recibe la mercancía o de su gafete.",
   },
   // Last of the photos: by then the person receiving has signed the facturas.
   {
@@ -87,7 +86,7 @@ export function isStepValid(
     case "goodsPhoto":
       return d.photos.goods.length > 0;
     case "receiverPhoto":
-      return d.photos.receiver !== undefined && receiverProblem(d.receiver, phoneCountryCode) === null;
+      return d.photos.receiver !== undefined;
     case "location":
       return d.location !== undefined && d.locationSource !== undefined;
     case "payment":
