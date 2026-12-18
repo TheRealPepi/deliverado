@@ -76,6 +76,32 @@
   color: var(--muted);
 }
 
+/* Usuarios de prueba: solo en desarrollo (TestLogin.tsx). */
+.test {
+  width: 100%;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+}
+
+.testTitle {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.testUsers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.test :global(.error-text) {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
 /* Crear empresa */
 .form {
   display: grid;

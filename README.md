@@ -57,6 +57,20 @@ Requiere Node.js 20 o más reciente.
 
    Abre <http://localhost:5173>.
 
+### Entrar sin Google en desarrollo
+
+Para probar la app con cada rol sin una cuenta de Google (a mano, o desde un navegador automatizado, que Google rechaza), el deployment de **desarrollo** puede tener usuarios de prueba. Una sola vez:
+
+```sh
+npx convex env set TEST_LOGIN_SECRET "$(openssl rand -hex 24)"   # solo en desarrollo: nunca con --prod
+npx convex env get TEST_LOGIN_SECRET                             # cópialo a .env.local como VITE_TEST_LOGIN_SECRET=<valor>
+npx convex run testLogin:seed                                    # crea la "Empresa de Prueba" y sus usuarios
+```
+
+Con `npm run dev`, la pantalla de entrada muestra **Usuarios de prueba**, con un botón por rol (dueño, administrador, oficina, chofer, vendedor, chofer y vendedor) y uno sin acceso. Son personas inventadas (`…@prueba.deliverado.test`) que solo pertenecen a esa empresa, con algunos clientes y un vehículo. Para empezar de cero: `npx convex run testLogin:reset` y, cuando termine, otra vez `testLogin:seed`.
+
+En producción no existe: el botón solo está en el servidor de desarrollo (la versión publicada no trae ese código) y el backend solo lo acepta donde está `TEST_LOGIN_SECRET`, nunca en el deployment de producción (`PROD_CONVEX_DEPLOYMENT` en `convex/lib/origins.ts`, el mismo de `netlify.toml`; si cambia el deployment de producción, cambia los dos), y solo para esos correos (`convex/lib/testLogin.ts`).
+
 ## Probar desde un teléfono en la misma red
 
 La cámara y el GPS del navegador solo funcionan con HTTPS. Para probar desde un teléfono:
@@ -76,6 +90,7 @@ Abre en el teléfono la dirección `https://<ip-de-tu-computadora>:5173` que mue
 3. En producción: `SITE_URL` = la URL pública de la app, y agrega esa URL y el redirect URI de producción en Google Cloud Console.
    La app vive en `https://app.deliverado.com`, así que `SITE_URL` es esa dirección (ver *Las dos direcciones*).
 4. Configura el hosting para que todas las rutas sirvan `index.html` (SPA), por ejemplo en Vercel con un rewrite de `/(.*)` a `/`.
+5. **Nunca** definas `TEST_LOGIN_SECRET` en producción (ver *Entrar sin Google en desarrollo*). Para comprobarlo: `npx convex env get --prod TEST_LOGIN_SECRET` no debe devolver nada.
 
 ## Las dos direcciones
 
@@ -421,6 +436,7 @@ convex/            Backend: esquema, funciones y reglas de acceso
   lib/access.ts    Quién puede qué: roles, permisos y a qué empresa pertenece cada fila
   companies.ts     Crear una empresa y su configuración
   members.ts       Usuarios de una empresa y sus roles
+  testLogin.ts, lib/testLogin.ts  Usuarios de prueba para entrar sin Google, solo en desarrollo
   lib/sender.ts    Remitente de los correos de cada empresa
   isolation.test.ts, tenancy.static.test.ts  Que una empresa nunca vea ni cambie lo de otra
   photos.ts, lib/photos.ts  Quién puede ver cada foto, y el enlace con que se abre (`/foto`, en http.ts)

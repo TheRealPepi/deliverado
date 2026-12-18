@@ -1,11 +1,14 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { PUBLIC_URL } from "../../../convex/lib/origins";
 import { APP_NAME } from "../../lib/brand";
 import { isStandalone } from "../../lib/standalone";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { MESSAGES, whatsappLink } from "../public/content";
 import styles from "./Login.module.css";
+
+// The development server only: a production build doesn't even include the file.
+const TestLogin = import.meta.env.DEV ? lazy(() => import("./TestLogin")) : null;
 
 export function GoogleLogo() {
   return (
@@ -65,6 +68,11 @@ export function LoginPage() {
           <span aria-hidden="true">·</span>
           <a href={`${PUBLIC_URL}/terminos`}>Términos</a>
         </p>
+        {TestLogin && (
+          <Suspense fallback={null}>
+            <TestLogin />
+          </Suspense>
+        )}
       </div>
     </main>
   );
