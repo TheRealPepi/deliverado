@@ -19,7 +19,7 @@ import {
   type Check,
 } from "./lib/clientFields";
 import { byName, cleanName, normalizeKey } from "./lib/text";
-import { notifyChannel } from "./schema";
+import { clientStatus, notifyChannel } from "./schema";
 
 /** How many of a client's latest deliveries and visits its page lists. */
 const RECENT = 10;
@@ -109,6 +109,7 @@ const adminRow = (c: Doc<"clients">) => ({
   creditDays: c.creditDays ?? null,
   notifyBy: c.notifyBy ?? null,
   prospect: c.prospect === true,
+  marked: c.marked ?? null,
   contactName: c.contactName ?? null,
   phone: c.phone ?? null,
   address: c.address ?? null,
@@ -240,6 +241,7 @@ export const listForVisits = query({
         name: c.name,
         prospect: c.prospect === true,
         lastDeliveryAt: c.lastDeliveryAt ?? null,
+        marked: c.marked ?? null,
       }))
       .sort(byName);
   },
@@ -490,19 +492,23 @@ export const updateDetails = mutation({
 });
 
 /**
- * The office says a salesperson's prospect is a client already (drivers then
- * find it to deliver to it), or that a client nobody delivered to is still
- * only a prospect. Orders and deliveries keep making clients on their own.
+ * The office says where a client stands. As a prospect, drivers don't find it;
+ * as a client, active or inactive, they do. It isn't for good: orders and
+ * deliveries keep making clients of prospects, a delivery makes an inactive
+ * one active, and an active one still becomes inactive without deliveries
+ * (`clientStatus`).
  */
-export const setProspect = mutation({
-  args: { clientId: v.id("clients"), prospect: v.boolean() },
-  handler: async (ctx, { clientId, prospect }) => {
+export const setStatus = mutation({
+  args: { clientId: v.id("clients"), status: clientStatus },
+  handler: async (ctx, { clientId, status }) => {
     const { companyId } = await requireOffice(ctx);
-    const client = await requireClient(ctx, companyId, clientId);
-    if (prospect && client.deliveryCount > 0) {
-      throw new ConvexError("Un cliente con entregas no puede volver a ser prospecto.");
-    }
-    await ctx.db.patch(clientId, { prospect: prospect ? true : undefined });
+    await requireClient(ctx, companyId, clientId);
+    await ctx.db.patch(
+      clientId,
+      status === "prospecto"
+        ? { prospect: true, marked: undefined }
+        : { prospect: undefined, marked: { status, at: Date.now() } },
+    );
   },
 });
 
@@ -530,6 +536,8 @@ export const merge = mutation({
       notes: into.notes ?? from.notes,
       // A client as soon as one of the two is.
       prospect: into.prospect && from.prospect ? true : undefined,
+      // What was said of the one that stays, unless it was only a prospect.
+      marked: into.prospect ? from.marked : into.marked,
       // Made up only if both were: a real one is never deleted at the handover.
       sample: into.sample && from.sample ? true : undefined,
     });

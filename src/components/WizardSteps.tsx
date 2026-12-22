@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { LatLng } from "../lib/draft";
-import { osmEmbedUrl } from "../lib/maps";
 import { useObjectUrl } from "../lib/useObjectUrl";
 import { useOnline } from "../lib/useOnline";
 import { AlertIcon, PinIcon } from "./Icons";
+import { PointMap } from "./PointMap";
 import styles from "./WizardSteps.module.css";
 
 // What the steps of the phone's wizards share (a delivery, a visit's arrival
@@ -16,7 +16,7 @@ export function MapPreview({ point, title }: { point: LatLng; title: string }) {
   return (
     <>
       {online ? (
-        <iframe className={styles.map} title={title} src={osmEmbedUrl(point)} />
+        <PointMap className={styles.map} title={title} point={point} />
       ) : (
         <div className={`${styles.map} ${styles.mapOffline}`}>
           <PinIcon size={28} />

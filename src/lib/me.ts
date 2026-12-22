@@ -2,6 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Role } from "../../convex/lib/access";
+import { DEFAULT_INACTIVE_AFTER_DAYS } from "../../convex/lib/clientStatus";
 import { LEGACY_TIME_ZONE } from "../../convex/lib/dates";
 
 type MeResult = NonNullable<FunctionReturnType<typeof api.users.me>>;
@@ -56,7 +57,10 @@ export function fieldWork(me: Pick<Me, "can"> | null | undefined): FieldWork | n
 export function memberFrom(result: MeResult | null | undefined): Me | null {
   // Also missing altogether, in a profile stored by an older version of the app.
   if (!result || !result.memberRole || !result.company) return null;
-  const { _id, name, email, image, can, memberRole, company } = result;
+  const { _id, name, email, image, can, memberRole } = result;
+  // Without it in a profile stored by an older version of the app.
+  const company = { ...result.company };
+  company.inactiveAfterDays ??= DEFAULT_INACTIVE_AFTER_DAYS;
   const me: Me = { _id, name, email, image, can, memberRole, company };
   // Missing in a profile stored by an older version of the app.
   if (result.operator) me.operator = true;
@@ -97,6 +101,7 @@ export function upgradeCachedMe(cached: unknown): Me | null {
       timeZone: LEGACY_TIME_ZONE,
       phoneCountryCode: "52",
       serviceArea: null,
+      inactiveAfterDays: DEFAULT_INACTIVE_AFTER_DAYS,
       logo: null,
     },
   };

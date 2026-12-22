@@ -123,6 +123,24 @@
   margin-top: 0;
 }
 
+/* Under the chips of Clientes: when a client becomes inactive. */
+.inactiveNote {
+  margin: -6px 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.inactiveNote button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green-800);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

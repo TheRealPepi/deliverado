@@ -14,6 +14,7 @@ import { downloadBlob } from "../../../lib/download";
 import { errorMessage } from "../../../lib/errors";
 import { LOGO_ACCEPT, prepareLogo, uploadLogo } from "../../../lib/logo";
 import { googleMapsUrl } from "../../../lib/maps";
+import { InactiveAfterDaysPanel } from "../InactiveAfterDays";
 import styles from "./Settings.module.css";
 
 type Company = FunctionReturnType<typeof api.companies.get>;
@@ -30,6 +31,7 @@ export function CompanySettingsPage() {
     <div className={styles.stack}>
       <LogoPanel company={company} />
       <CompanyForm company={company} />
+      <InactiveAfterDaysPanel days={company.inactiveAfterDays} />
       <ExportPanel />
     </div>
   );

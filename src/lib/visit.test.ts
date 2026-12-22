@@ -16,14 +16,18 @@ import {
 const NOW = Date.UTC(2026, 11, 7, 16);
 
 test("the type of visit follows from what is known of the client", () => {
-  expect(visitTypeFor(undefined, NOW)).toBe("prospecto");
-  expect(visitTypeFor({ prospect: true, lastDeliveryAt: null }, NOW)).toBe("prospecto");
-  expect(visitTypeFor({ prospect: false, lastDeliveryAt: NOW - 10 * DAY_MS }, NOW)).toBe("cliente_actual");
-  expect(visitTypeFor({ prospect: false, lastDeliveryAt: NOW - 91 * DAY_MS }, NOW)).toBe(
+  expect(visitTypeFor(undefined, NOW, 90)).toBe("prospecto");
+  expect(visitTypeFor({ prospect: true, lastDeliveryAt: null }, NOW, 90)).toBe("prospecto");
+  expect(visitTypeFor({ prospect: false, lastDeliveryAt: NOW - 10 * DAY_MS }, NOW, 90)).toBe("cliente_actual");
+  expect(visitTypeFor({ prospect: false, lastDeliveryAt: NOW - 91 * DAY_MS }, NOW, 90)).toBe(
     "cliente_inactivo",
   );
+  // By the company's own limit, or because the office said so.
+  expect(visitTypeFor({ lastDeliveryAt: NOW - 10 * DAY_MS }, NOW, 7)).toBe("cliente_inactivo");
+  const marked = { status: "inactivo", at: NOW - DAY_MS } as const;
+  expect(visitTypeFor({ lastDeliveryAt: NOW - 10 * DAY_MS, marked }, NOW, 90)).toBe("cliente_inactivo");
   // It ordered in a visit and hasn't been delivered to yet.
-  expect(visitTypeFor({ prospect: false, lastDeliveryAt: null }, NOW)).toBe("cliente_actual");
+  expect(visitTypeFor({ prospect: false, lastDeliveryAt: null }, NOW, 90)).toBe("cliente_actual");
 });
 
 test("durations and amounts read the way people say them", () => {

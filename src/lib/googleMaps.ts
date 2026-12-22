@@ -1,7 +1,8 @@
-// Loads the Google Maps JavaScript API on demand (only the office's route
-// builder uses it). The key is a browser key: anyone can read it, so it must be
-// restricted in Google Cloud to this app's addresses and to the two APIs used
-// (Maps JavaScript API and Places API). See "Rutas" in the README.
+// Google Maps with the app's key: the JavaScript API, loaded on demand for the
+// route builder and the address search, and the small embedded map of one point.
+// The key is a browser key: anyone can read it, so it must be restricted in
+// Google Cloud to this app's addresses and to the three APIs used (Maps
+// JavaScript API, Places API and Maps Embed API). See "Rutas" in the README.
 
 const env = (value: string | undefined) => value?.trim() || null;
 
@@ -10,6 +11,22 @@ export const googleMapsKey = env(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
 
 // The pins need a map ID. Google's demo one works; your own lets you style the map.
 export const googleMapsMapId = env(import.meta.env.VITE_GOOGLE_MAPS_MAP_ID) ?? "DEMO_MAP_ID";
+
+/**
+ * A map with a pin on `point`, for an iframe (Maps Embed API, which is free and
+ * has no usage limit). Null without a key.
+ */
+export function googleMapsEmbedUrl({ lat, lng }: { lat: number; lng: number }): string | null {
+  if (!googleMapsKey) return null;
+  const params = new URLSearchParams({
+    key: googleMapsKey,
+    q: `${lat},${lng}`,
+    zoom: "16",
+    language: "es",
+    region: "MX",
+  });
+  return `https://www.google.com/maps/embed/v1/place?${params.toString()}`;
+}
 
 declare global {
   interface Window {

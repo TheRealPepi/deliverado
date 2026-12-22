@@ -195,6 +195,30 @@ test("a company's settings reach everyone in it, and nobody else", async () => {
   });
 });
 
+test("the company chooses after how many days without deliveries a client is inactive", async () => {
+  const { asAdmin, asOffice, asDriver, asRivalAdmin } = await setup();
+  const seenBy = async (who: typeof asAdmin) =>
+    (await who.query(api.users.me))!.company!.inactiveAfterDays;
+  const set = (who: typeof asAdmin, days: number) =>
+    who.mutation(api.companies.setInactiveAfterDays, { days });
+
+  expect(await seenBy(asDriver)).toBe(90);
+  for (const who of [asOffice, asDriver]) {
+    await expect(set(who, 30)).rejects.toThrow("Solo el administrador");
+  }
+  for (const days of [0, -5, 1.5, 1000, NaN]) {
+    await expect(set(asAdmin, days)).rejects.toThrow("número de días entre 1 y 999");
+  }
+
+  await set(asAdmin, 30);
+  expect(await seenBy(asDriver)).toBe(30);
+  expect((await asAdmin.query(api.companies.get, {})).inactiveAfterDays).toBe(30);
+  expect(await seenBy(asRivalAdmin)).toBe(90);
+  // Saving the rest of the settings leaves it as it is.
+  await asAdmin.mutation(api.companies.update, SETTINGS);
+  expect(await seenBy(asAdmin)).toBe(30);
+});
+
 test("a company saved with only a phone code shows the country it belongs to", async () => {
   const { t, asAdmin, companyId } = await setup();
   const { country: _, ...settings } = SETTINGS;

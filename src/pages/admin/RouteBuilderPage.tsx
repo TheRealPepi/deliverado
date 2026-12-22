@@ -47,27 +47,42 @@ type Located = Omit<Client, "location"> & {
 };
 
 /** "Nueva ruta" (empty, or from "Usar de nuevo") and "Editar ruta". */
-export function RouteBuilderPage() {
+export function RouteBuilderPage({ inactiveAfterDays }: { inactiveAfterDays: number }) {
   const { routeId } = useParams();
   const template = (useLocation().state as { template?: RouteTemplate } | null)?.template;
   return routeId ? (
-    <EditRoute key={routeId} routeId={routeId} />
+    <EditRoute key={routeId} routeId={routeId} inactiveAfterDays={inactiveAfterDays} />
   ) : (
-    <RouteBuilder template={template} />
+    <RouteBuilder template={template} inactiveAfterDays={inactiveAfterDays} />
   );
 }
 
-function EditRoute({ routeId }: { routeId: string }) {
+function EditRoute({ routeId, inactiveAfterDays }: { routeId: string; inactiveAfterDays: number }) {
   const routes = useQuery(api.routes.listAdmin);
   if (routes === undefined) return <CenteredSpinner />;
   const route = routes.find((r) => r._id === routeId);
   // Deleted, or a link to a route that was purged.
   if (!route) return <Navigate to="/rutas" replace />;
-  return <RouteBuilder routeId={route._id} template={routeTemplate(route)} />;
+  return (
+    <RouteBuilder
+      routeId={route._id}
+      template={routeTemplate(route)}
+      inactiveAfterDays={inactiveAfterDays}
+    />
+  );
 }
 
 /** `template` is only read when the builder opens; with `routeId` it saves over that route. */
-function RouteBuilder({ template, routeId }: { template?: RouteTemplate; routeId?: Id<"routes"> }) {
+function RouteBuilder({
+  template,
+  routeId,
+  inactiveAfterDays,
+}: {
+  template?: RouteTemplate;
+  routeId?: Id<"routes">;
+  /** The company's: a client's status depends on it. */
+  inactiveAfterDays: number;
+}) {
   const navigate = useNavigate();
 
   const clients = useQuery(api.clients.listAdmin);
@@ -172,20 +187,20 @@ function RouteBuilder({ template, routeId }: { template?: RouteTemplate; routeId
   const mapStops = useMemo<MapClient[]>(
     () =>
       stops.map((c) => {
-        const note = CLIENT_STATUS_META[clientStatus(c, now)].label;
+        const note = CLIENT_STATUS_META[clientStatus(c, now, inactiveAfterDays)].label;
         return { id: c._id, name: c.name, location: c.location, note };
       }),
-    [stops, now],
+    [stops, now, inactiveAfterDays],
   );
   const mapOthers = useMemo<MapClient[]>(() => {
     const chosen = new Set(selected);
     return [...located.values()].flatMap((c) => {
-      const status = clientStatus(c, now);
+      const status = clientStatus(c, now, inactiveAfterDays);
       if (chosen.has(c._id) || (category && status !== category)) return [];
       const { label, fg } = CLIENT_STATUS_META[status];
       return { id: c._id, name: c.name, location: c.location, color: fg, note: label };
     });
-  }, [located, selected, category, now]);
+  }, [located, selected, category, now, inactiveAfterDays]);
 
   if (
     clients === undefined ||
@@ -201,12 +216,13 @@ function RouteBuilder({ template, routeId }: { template?: RouteTemplate; routeId
   const searchKey = normalizeKey(search);
   const { counts, rows: visible } = filterClients(clients, {
     now,
+    inactiveAfterDays,
     selected: category,
     matches: (c) => !searchKey || normalizeKey(c.name).includes(searchKey),
   });
   // Of the status chosen, whatever the search says.
   const withoutLocation = clients.filter(
-    (c) => !located.has(c._id) && (!category || clientStatus(c, now) === category),
+    (c) => !located.has(c._id) && (!category || clientStatus(c, now, inactiveAfterDays) === category),
   ).length;
   const position = new Map(stops.map((c, i) => [c._id, i + 1]));
   // Stops of the original route whose client was deleted or lost its location.
@@ -486,7 +502,7 @@ function RouteBuilder({ template, routeId }: { template?: RouteTemplate; routeId
               label="Filtrar por tipo de cliente"
               allLabel="Todos"
               total={counts.all}
-              options={clientStatusChips(counts)}
+              options={clientStatusChips(counts, inactiveAfterDays)}
               selected={category}
               onSelect={setCategory}
             />
@@ -525,7 +541,11 @@ function RouteBuilder({ template, routeId }: { template?: RouteTemplate; routeId
                         <span className={styles.clientName}>
                           {client.name}
                           <span className={styles.clientSub}>
-                            <ClientStatusBadge status={client.status} size="small" />
+                            <ClientStatusBadge
+                              status={client.status}
+                              inactiveAfterDays={inactiveAfterDays}
+                              size="small"
+                            />
                             {client.lastDeliveryAt !== null && (
                               <span>Última entrega {formatDay(client.lastDeliveryAt)}</span>
                             )}
@@ -590,7 +610,7 @@ function RouteBuilder({ template, routeId }: { template?: RouteTemplate; routeId
                 {stops.map((stop, i) => (
                   <li key={stop._id} className={styles.stop}>
                     <span className={styles.stopNumber}>{i + 1}</span>
-                    <ClientStatusDot status={clientStatus(stop, now)} />
+                    <ClientStatusDot status={clientStatus(stop, now, inactiveAfterDays)} />
                     <span className={styles.stopName} title={stop.name}>
                       {stop.name}
                     </span>

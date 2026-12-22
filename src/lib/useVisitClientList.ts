@@ -17,7 +17,12 @@ export const withPendingProspects = (
   clients: VisitClientList | undefined,
   visits: { clientId?: Id<"clients">; clientName: string }[],
 ): VisitClientOption[] | undefined =>
-  withPendingNames(clients, visits, (name) => ({ name, prospect: true, lastDeliveryAt: null }));
+  withPendingNames(clients, visits, (name) => ({
+    name,
+    prospect: true,
+    lastDeliveryAt: null,
+    marked: null,
+  }));
 
 /**
  * The clients and prospects a salesperson can pick. The same as `useClientList`

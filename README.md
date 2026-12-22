@@ -168,13 +168,13 @@ En **Rutas → Nueva ruta** la oficina marca los clientes que toca visitar (en l
 
 ### Llave de Google Maps
 
-El mapa y el buscador de direcciones de **Nueva ruta** usan Google Maps. Sin la llave, la pestaña sigue funcionando (se arma la ruta con la lista), pero no hay mapa ni buscador.
+El mapa y el buscador de direcciones de **Nueva ruta** usan Google Maps, igual que el mapa pequeño de cada entrega, visita y cliente y el del paso de ubicación en el teléfono. Sin la llave, la pestaña sigue funcionando (se arma la ruta con la lista), pero no hay mapa ni buscador, y los mapas pequeños dicen *Mapa no disponible*.
 
 1. En [Google Cloud Console](https://console.cloud.google.com/) (sirve el mismo proyecto del login con Google), liga una **cuenta de facturación** al proyecto.
-2. En *APIs y servicios → Biblioteca* habilita **Maps JavaScript API** y **Places API (New)**.
+2. En *APIs y servicios → Biblioteca* habilita **Maps JavaScript API**, **Places API (New)** y **Maps Embed API** (la de los mapas pequeños).
 3. En *Credenciales* crea una **clave de API**:
    - *Restricción de aplicación*: **Sitios web**, con `http://localhost:5173/*` y la URL pública de la app (`https://app.deliverado.com/*`).
-   - *Restricción de API*: solo las dos APIs del paso 2.
+   - *Restricción de API*: solo las tres APIs del paso 2.
 4. Recomendado: en *Google Maps Platform → Administración de mapas* crea un **ID de mapa** de tipo JavaScript. Sin él se usa el de demostración de Google.
 5. Agrega la llave en `.env.local` y en las variables de entorno del hosting (Netlify la lee al construir, así que hay que volver a publicar):
 
@@ -183,7 +183,7 @@ El mapa y el buscador de direcciones de **Nueva ruta** usan Google Maps. Sin la 
    VITE_GOOGLE_MAPS_MAP_ID=...   # opcional
    ```
 
-- **Costo:** Google da 10,000 usos gratis al mes de cada cosa (cargas del mapa, búsquedas y consultas de lugar); esta pestaña usa unas decenas. Para estar seguro de no pagar nunca, pon un límite diario de cuota en ambas APIs.
+- **Costo:** Google da 10,000 usos gratis al mes de cada cosa (cargas del mapa, búsquedas y consultas de lugar); esta pestaña usa unas decenas. Para estar seguro de no pagar nunca, pon un límite diario de cuota en Maps JavaScript API y Places API (New). Los mapas pequeños (Maps Embed API) son gratis y sin límite.
 - **La llave es visible** para quien abra la app (es una llave de navegador): lo que la protege son las restricciones del paso 3.
 - Lo que se escribe en el buscador se envía a Google, y solo busca dentro de Cozumel (`COZUMEL` en `src/lib/geocode.ts`).
 - Si el mapa muestra *Google Maps rechazó la llave*, revisa los pasos 1 a 3 (facturación, APIs habilitadas y la dirección web permitida).
@@ -196,7 +196,7 @@ Para los vendedores: quien visita clientes y prospectos para vender, no para ent
 Una visita es un solo recorrido en el teléfono del vendedor: la llegada (cliente, foto de la fachada y *Empezar visita*) y, enseguida, el reporte, que acaba con *Terminar visita*. La visita dura de un toque al otro.
 
 - **Nueva visita** (botón de la pantalla de inicio, como *Nueva entrega*): la llegada, en tres pasos. Hasta tocar *Empezar visita* no se guarda nada; cerrar el asistente no deja rastro.
-  1. **Cliente o prospecto:** se elige de la lista o se escribe uno nuevo. El **tipo de visita** (prospecto nuevo, cliente actual, cliente inactivo) lo pone la app y el vendedor no lo cambia: un nombre nuevo o un prospecto es prospecto, y un cliente sin entregas en 90 días es inactivo. Si el teléfono todavía no conoce al cliente (una parada de la ruta abierta antes de que baje la lista), el tipo lo pone el servidor al recibir la visita.
+  1. **Cliente o prospecto:** se elige de la lista o se escribe uno nuevo. El **tipo de visita** (prospecto nuevo, cliente actual, cliente inactivo) lo pone la app y el vendedor no lo cambia: un nombre nuevo o un prospecto es prospecto, y un cliente inactivo lo es por la misma regla que en **Clientes** (los días sin entregas que eligió la empresa, o lo que marcó la oficina). Si el teléfono todavía no conoce al cliente (una parada de la ruta abierta antes de que baje la lista), el tipo lo pone el servidor al recibir la visita.
   2. **Foto de la fachada** o del letrero, tomada con la cámara, como comprobante de que llegó. Sin foto no se puede registrar la llegada.
   3. **Empezar visita:** la hora de llegada es la del momento en que se toca, y la app pasa directo al reporte, sin volver al inicio.
 - **Visita en curso** (pantalla de inicio): aparece si el vendedor cerró el reporte antes de terminar la visita. Muestra la visita con su cliente y la hora de llegada, el botón **Continuar visita**, que vuelve al reporte donde se quedó, y el enlace **Cancelar visita**.
@@ -249,7 +249,8 @@ La pestaña **Clientes** lista a todos los clientes y prospectos de la empresa. 
   - **Clientes que ya existen:** solo se actualizan los que la oficina aprueba, uno por uno o con *Aprobar todos*; los demás se dejan como están. Una celda vacía no borra lo que ya tiene el cliente, y un cliente nunca vuelve a ser prospecto por un archivo (un prospecto sí pasa a cliente).
   - La dirección se guarda como texto; la ubicación en el mapa sigue saliendo de la primera entrega o del pin en Rutas. Hasta 1000 filas por archivo, y se guardan todas o ninguna.
 
-- **Tipo:** lo pone la app. **Prospecto** es el que agregó un vendedor y aún no pide ni recibe nada; **Activo**, el cliente con una entrega en los últimos 90 días (o al que todavía no se le entrega nada: pidió en una visita, o la oficina lo marcó como cliente); **Inactivo**, el que lleva más de 90 días sin entregas. Es la misma regla con la que la app pone el tipo de una visita. La lista se filtra por tipo y se busca por nombre o por contacto.
+- **Tipo:** lo pone la app, y la oficina lo puede cambiar. **Prospecto** es el que agregó un vendedor y aún no pide ni recibe nada; **Activo**, el cliente con una entrega en los últimos 90 días (o al que todavía no se le entrega nada: pidió en una visita, o la oficina lo marcó como cliente); **Inactivo**, el que lleva más de 90 días sin entregas. Es la misma regla con la que la app pone el tipo de una visita. La lista se filtra por tipo y se busca por nombre o por contacto.
+  - **Días para pasar a inactivo:** 90 si la empresa no elige otros (de 1 a 999). Los cambian el dueño y los administradores en **Configuración → Empresa → Clientes inactivos** o con *Cambiar*, bajo los filtros de **Clientes**: es el mismo ajuste. El tipo no se guarda, se calcula al mostrarlo, así que el cambio vale enseguida para todos (`convex/lib/clientStatus.ts`).
 - **La página del cliente** (se abre tocando su fila) reúne todo lo suyo:
   - **Datos:** contacto, teléfono, dirección y notas, que escribe la oficina. Solo los ve la oficina.
   - **Ubicación:** la guardada, en el mapa. Se puede quitar (la siguiente entrega guarda una nueva) o fijar buscando la dirección o marcando el punto (necesita la llave de Google Maps, como las rutas).
@@ -257,7 +258,10 @@ La pestaña **Clientes** lista a todos los clientes y prospectos de la empresa. 
   - **Contactos:** las personas con quienes hablaron los vendedores y las que recibieron entregas (ver [Contactos](#contactos)). **Editar** y **Quitar** cambian la lista que ven vendedores y choferes.
   - **Últimas entregas y visitas**, con el seguimiento que dejó pendiente la última visita. **Ver todas** abre la pestaña Entregas o Visitas filtrada a ese cliente.
 - **Renombrar y fusionar:** arriba de la página. **Fusionar…** une dos clientes que son el mismo escrito diferente: las entregas, visitas, contactos, avisos y paradas de rutas pasan al que se queda, y no se puede deshacer.
-- **Marcar como cliente / Volver a prospecto:** la oficina puede decir que un prospecto ya es cliente (los choferes lo ven entonces para entregarle) y regresarlo mientras no tenga entregas.
+- **Cambiar el tipo a mano:** al tocar su etiqueta (*Activo*, *Inactivo* o *Prospecto*), arriba de la página del cliente, se abre un menú que dice qué hace cada opción. Vale hasta que pase algo nuevo:
+  - **Inactivo:** hasta su siguiente entrega. Los choferes lo siguen viendo.
+  - **Activo:** los días sin entregas se cuentan de nuevo desde ese momento; si se cumplen, vuelve a inactivo.
+  - **Prospecto:** los choferes dejan de verlo hasta su siguiente pedido o entrega. También se puede con un cliente que ya tiene entregas, que se conservan.
 
 ## Recordatorios de pago
 

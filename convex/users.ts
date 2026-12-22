@@ -12,6 +12,7 @@ import {
   type Role,
 } from "./lib/access";
 import { logoOf } from "./companies";
+import { inactiveAfterDaysOf } from "./lib/clientStatus";
 import { isOperatorEmail } from "./lib/operators";
 import { deliveredAt } from "./lib/rows";
 import { byName } from "./lib/text";
@@ -72,6 +73,8 @@ export const me = query({
         timeZone: company.timeZone,
         phoneCountryCode: company.phoneCountryCode,
         serviceArea: company.serviceArea ?? null,
+        // The phone says with it whether who they visit is an inactive client.
+        inactiveAfterDays: inactiveAfterDaysOf(company),
         logo: await logoOf(ctx, company),
       },
       canCreateCompany: access === null && !operator && !!user.email,

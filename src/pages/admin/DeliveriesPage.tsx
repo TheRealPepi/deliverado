@@ -69,9 +69,9 @@ export function DeliveriesPage() {
 
   const clients = useQuery(api.clients.listAdmin);
 
-  // Whoever can be delivered to, plus the one in the URL whatever it is.
+  // Whoever can be delivered to or ever was, plus the one in the URL whatever it is.
   const clientOptions = useMemo(
-    () => (clients ?? []).filter((c) => !c.prospect || c._id === clientId),
+    () => (clients ?? []).filter((c) => !c.prospect || c.deliveryCount > 0 || c._id === clientId),
     [clients, clientId],
   );
 

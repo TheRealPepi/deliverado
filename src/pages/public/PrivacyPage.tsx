@@ -16,7 +16,7 @@ export function PrivacyPage() {
       <main className={styles.page}>
         <div className={styles.doc}>
           <h1>Privacidad y manejo de datos</h1>
-          <p className={styles.updated}>Última actualización: 03 de diciembre de 2026</p>
+          <p className={styles.updated}>Última actualización: 22 de diciembre de 2026</p>
 
           <p className={styles.lead}>
             Los datos de cada empresa solo los ven las personas a quienes esa empresa da acceso, y los
@@ -102,14 +102,8 @@ export function PrivacyPage() {
               [
                 "Google",
                 "Inicio de sesión, mapas y búsqueda de direcciones",
-                "Nombre y correo de cada usuario; las direcciones que se buscan en el mapa",
+                "Nombre y correo de cada usuario; las direcciones que se buscan en el mapa; las coordenadas que muestra cada mapa y la dirección IP de quien lo ve",
                 "Estados Unidos y red global",
-              ],
-              [
-                "OpenStreetMap",
-                "El mapa pequeño en el detalle de una entrega o visita",
-                "Las coordenadas que muestra ese mapa y la dirección IP de quien lo ve",
-                "Reino Unido y red global",
               ],
               [
                 "Resend",

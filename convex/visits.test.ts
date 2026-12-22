@@ -396,7 +396,8 @@ test("who they're visiting is said on arriving, and only the report makes a pros
 });
 
 test("a visit that comes without its type gets the one its client had on arriving", async () => {
-  const { asSales, asDriver, row, clientNamed, arrivalArgs, visitArgs, deliveryArgs } = await setupVisits();
+  const { asAdmin, asSales, asDriver, row, clientNamed, arrivalArgs, visitArgs, deliveryArgs } =
+    await setupVisits();
   const longAgo = Date.now() - 91 * DAY_MS;
 
   await asDriver.mutation(api.deliveries.create, await deliveryArgs({ clientName: "Restaurante" }));
@@ -420,6 +421,10 @@ test("a visit that comes without its type gets the one its client had on arrivin
   expect(await fromStop("RESTAURANTE")).toBe("cliente_actual");
   expect(await fromStop("BAR VIEJO")).toBe("cliente_inactivo");
   expect(await fromStop("HOTEL NUEVO")).toBe("prospecto");
+
+  // By the company's own limit.
+  await asAdmin.mutation(api.companies.setInactiveAfterDays, { days: 100 });
+  expect(await fromStop("BAR VIEJO")).toBe("cliente_actual");
 
   // What the phone says is kept as it is: it knew the client when they arrived.
   const said = await asSales.mutation(

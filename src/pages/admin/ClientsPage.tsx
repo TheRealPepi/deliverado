@@ -9,11 +9,13 @@ import { CenteredSpinner } from "../../components/Spinner";
 import { clientStatusChips, filterClients, isClientStatus } from "../../lib/clientStatus";
 import { formatDay, formatShort, isoDate, shiftDays } from "../../lib/dates";
 import { listLink } from "../../lib/listLink";
+import type { Me } from "../../lib/me";
 import { NOTIFY_LABEL } from "../../lib/payment";
 import { useNow } from "../../lib/useNow";
 import { useParamUpdater } from "../../lib/useParamUpdater";
 import { NewClientDialog } from "./ClientDialogs";
 import { ImportClientsDialog } from "./ImportClientsDialog";
+import { InactiveAfterDaysDialog } from "./InactiveAfterDays";
 import styles from "./ListPage.module.css";
 
 const days = (n: number) => (n === 1 ? "1 día" : `${n} días`);
@@ -26,7 +28,15 @@ const SHORTCUT_DAYS = 365;
  * opens the client's page, where everything about it is seen and changed.
  * The office can also add them by hand or from a file.
  */
-export function ClientsPage({ phoneCountryCode }: { phoneCountryCode: string }) {
+export function ClientsPage({
+  company,
+  canManageCompany,
+}: {
+  company: Me["company"];
+  /** Whether they can change when a client becomes inactive: it is a company setting. */
+  canManageCompany: boolean;
+}) {
+  const { phoneCountryCode, inactiveAfterDays } = company;
   const navigate = useNavigate();
   const location = useLocation();
   const [params, update] = useParamUpdater();
@@ -35,6 +45,7 @@ export function ClientsPage({ phoneCountryCode }: { phoneCountryCode: string }) 
   // A client becomes inactive by the clock alone.
   const now = useNow();
   const [adding, setAdding] = useState<"one" | "file" | null>(null);
+  const [settingDays, setSettingDays] = useState(false);
 
   const search = params.get("q") ?? "";
   const statusParam = params.get("tipo");
@@ -49,13 +60,14 @@ export function ClientsPage({ phoneCountryCode }: { phoneCountryCode: string }) 
     const key = normalizeKey(search);
     return filterClients(clients ?? [], {
       now,
+      inactiveAfterDays,
       selected,
       matches: (c) =>
         !key ||
         normalizeKey(c.name).includes(key) ||
         normalizeKey(c.contactName ?? "").includes(key),
     });
-  }, [clients, search, selected, now]);
+  }, [clients, search, selected, now, inactiveAfterDays]);
 
   if (clients === undefined) return <CenteredSpinner />;
 
@@ -117,10 +129,24 @@ export function ClientsPage({ phoneCountryCode }: { phoneCountryCode: string }) 
         label="Filtrar por tipo de cliente"
         allLabel="Todos"
         total={counts.all}
-        options={clientStatusChips(counts)}
+        options={clientStatusChips(counts, inactiveAfterDays)}
         selected={selected}
         onSelect={(status) => update("tipo", status)}
       />
+      <p className={styles.inactiveNote}>
+        Un cliente pasa a inactivo tras {days(inactiveAfterDays)} sin entregas.
+        {canManageCompany && (
+          <>
+            {" "}
+            <button type="button" onClick={() => setSettingDays(true)}>
+              Cambiar
+            </button>
+          </>
+        )}
+      </p>
+      {settingDays && (
+        <InactiveAfterDaysDialog days={inactiveAfterDays} onClose={() => setSettingDays(false)} />
+      )}
 
       <section className={`card ${styles.tableCard}`}>
         {rows.length === 0 ? (
@@ -162,7 +188,10 @@ export function ClientsPage({ phoneCountryCode }: { phoneCountryCode: string }) 
                       )}
                     </td>
                     <td>
-                      <ClientStatusBadge status={client.status} />
+                      <ClientStatusBadge
+                        status={client.status}
+                        inactiveAfterDays={inactiveAfterDays}
+                      />
                     </td>
                     <td className={styles.num}>{client.deliveryCount}</td>
                     <td className={`${styles.muted} ${styles.hideMobile}`}>

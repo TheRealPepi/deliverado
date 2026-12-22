@@ -7,6 +7,7 @@ const COMPANY = {
   timeZone: "America/Cancun",
   phoneCountryCode: "52",
   serviceArea: null,
+  inactiveAfterDays: 60,
   logo: null,
 };
 
@@ -43,6 +44,9 @@ test("someone is a member only with a role and a company", () => {
 
 test("a profile stored on the phone opens the app without signal", () => {
   expect(upgradeCachedMe(DRIVER)).toMatchObject({ memberRole: "driver", company: COMPANY });
+  // Stored before companies chose when a client is inactive: the default.
+  const { inactiveAfterDays: _, ...older } = COMPANY;
+  expect(upgradeCachedMe({ ...DRIVER, company: older })!.company.inactiveAfterDays).toBe(90);
 });
 
 test("a profile stored before companies existed still opens the driver's app", () => {
@@ -62,6 +66,7 @@ test("a profile stored before companies existed still opens the driver's app", (
       timeZone: "America/Cancun",
       phoneCountryCode: "52",
       serviceArea: null,
+      inactiveAfterDays: 90,
       logo: null,
     },
   });

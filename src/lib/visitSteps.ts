@@ -12,7 +12,7 @@ import {
   resultProblem,
 } from "../../convex/lib/visits";
 import { cleanText } from "../../convex/lib/text";
-import { parseAmount, visitTypeFor, type VisitType } from "./visit";
+import { parseAmount, type VisitType } from "./visit";
 import type { CheckIn, LocalVisit, ReportDraft } from "./localVisit";
 
 // ───── Check-in ─────
@@ -58,7 +58,7 @@ export function checkInStepProblem(key: CheckInStepKey, d: CheckInDraft): string
 export function confirmedCheckIn(d: CheckInDraft): CheckIn {
   // A client set without its type (from a route stop, before the list is on
   // the phone) goes without one: the server knows the client and fills it in.
-  const type = d.type ?? (d.clientId ? undefined : visitTypeFor(undefined, 0));
+  const type = d.type ?? (d.clientId ? undefined : "prospecto");
   return {
     ...(d.clientId ? { clientId: d.clientId } : {}),
     clientName: d.clientName,

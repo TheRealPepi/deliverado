@@ -69,9 +69,9 @@
 # Security headers for every page. What the Content-Security-Policy allows, by source:
 # - Convex (*.convex.cloud, its websocket, *.convex.site): the backend, and the company logos.
 # - Google Maps (*.googleapis.com, *.gstatic.com, *.google.com, *.ggpht.com,
-#   *.googleusercontent.com): the route builder's map and address search. Google's
+#   *.googleusercontent.com): the route builder's map and address search, and the
+#   small map in a delivery's or visit's detail (an iframe of www.google.com). Google's
 #   allowlist policy for the Maps JavaScript API needs 'unsafe-eval' and blob: workers.
-# - OpenStreetMap: the small map in a delivery's or visit's detail (`osmEmbedUrl`).
 # - 'unsafe-inline' styles: React's style attributes.
 # When the app starts loading something new from another site, add it here or the
 # browser blocks it (the console says "Refused to … Content Security Policy").
@@ -85,7 +85,7 @@
       font-src 'self' https://fonts.gstatic.com; \
       img-src 'self' data: blob: https://*.convex.cloud https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; \
       connect-src 'self' data: blob: https://*.convex.cloud wss://*.convex.cloud https://*.convex.site https://*.googleapis.com https://*.google.com https://*.gstatic.com; \
-      frame-src https://*.google.com https://www.openstreetmap.org; \
+      frame-src https://*.google.com; \
       worker-src 'self' blob:; \
       manifest-src 'self'; \
       object-src 'none'; \

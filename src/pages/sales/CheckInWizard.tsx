@@ -26,7 +26,14 @@ import styles from "../../components/WizardSteps.module.css";
  * which goes straight on to its report (`VisitWizard`): the two are one flow.
  * Nothing is saved before that tap: closing it leaves no trace.
  */
-export function CheckInWizard({ clients }: { clients: VisitClientList | undefined }) {
+export function CheckInWizard({
+  clients,
+  inactiveAfterDays,
+}: {
+  clients: VisitClientList | undefined;
+  /** The company's: the type of visit depends on it. */
+  inactiveAfterDays: number;
+}) {
   const navigate = useNavigate();
   const online = useOnline();
   const outbox = useVisitsOutbox()!;
@@ -54,8 +61,10 @@ export function CheckInWizard({ clients }: { clients: VisitClientList | undefine
   useEffect(() => {
     if (!draft.clientId || draft.type) return;
     const client = clientOptions?.find((c) => c._id === draft.clientId);
-    if (client) setDraft((d) => ({ ...d, type: visitTypeFor(client, Date.now()) }));
-  }, [draft.clientId, draft.type, clientOptions]);
+    if (client) {
+      setDraft((d) => ({ ...d, type: visitTypeFor(client, Date.now(), inactiveAfterDays) }));
+    }
+  }, [draft.clientId, draft.type, clientOptions, inactiveAfterDays]);
 
   if (!outbox.loaded) return <FullScreenSpinner />;
   // There is a visit to finish first. Not while confirming: by then the new one is the active one.
@@ -129,7 +138,9 @@ export function CheckInWizard({ clients }: { clients: VisitClientList | undefine
                 clientId: v.clientId,
                 clientName: v.clientName,
                 // Not theirs to choose: it follows from what is known of the client.
-                type: v.clientName ? visitTypeFor(client, Date.now()) : undefined,
+                type: v.clientName
+                  ? visitTypeFor(client, Date.now(), inactiveAfterDays)
+                  : undefined,
               });
             }}
           />

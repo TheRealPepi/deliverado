@@ -4,7 +4,7 @@ import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { ClientStatusBadge } from "../../components/ClientStatusBadge";
+import { ClientStatusSelect } from "../../components/ClientStatusSelect";
 import { ChevronLeftIcon, ExternalIcon } from "../../components/Icons";
 import { InvoiceNumbers } from "../../components/InvoiceNumbers";
 import { PaymentBadge } from "../../components/PaymentBadge";
@@ -14,7 +14,12 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { Lightbox } from "../../components/Lightbox";
 import { LocationMap } from "../../components/Proof";
 import { VisitOutcomeBadge } from "../../components/VisitResultBadge";
-import { CLIENT_STATUS_META, clientStatus } from "../../lib/clientStatus";
+import {
+  CLIENT_STATUS_META,
+  clientStatus,
+  clientStatusReason,
+  type ClientStatus,
+} from "../../lib/clientStatus";
 import { formatDay, formatIsoLong, formatShort, isoDate } from "../../lib/dates";
 import { errorMessage } from "../../lib/errors";
 import { googleMapsKey } from "../../lib/googleMaps";
@@ -50,13 +55,13 @@ const plural = (count: number, one: string, many: string) =>
  * (rename, merge, contact data, location, payment reminders), with its latest
  * deliveries and visits.
  */
-export function ClientPage() {
+export function ClientPage({ inactiveAfterDays }: { inactiveAfterDays: number }) {
   const { id = "" } = useParams();
   // Starts over for another client: after a merge the page goes on to the one that stays.
-  return <ClientProfile key={id} id={id} />;
+  return <ClientProfile key={id} id={id} inactiveAfterDays={inactiveAfterDays} />;
 }
 
-function ClientProfile({ id }: { id: string }) {
+function ClientProfile({ id, inactiveAfterDays }: { id: string; inactiveAfterDays: number }) {
   const location = useLocation();
   const navigate = useNavigate();
   const backTo = (location.state as { from?: string } | null)?.from ?? "/clientes";
@@ -94,17 +99,26 @@ function ClientProfile({ id }: { id: string }) {
     navigate(`/clientes/${intoId}`, { replace: true, state: location.state });
   }
 
-  return <Loaded profile={profile} back={back} onMerge={mergeInto} />;
+  return (
+    <Loaded
+      profile={profile}
+      inactiveAfterDays={inactiveAfterDays}
+      back={back}
+      onMerge={mergeInto}
+    />
+  );
 }
 
 type Dialog = "merge" | "billing" | "details" | null;
 
 function Loaded({
   profile,
+  inactiveAfterDays,
   back,
   onMerge,
 }: {
   profile: Profile;
+  inactiveAfterDays: number;
   back: ReactNode;
   onMerge: (intoId: Id<"clients">) => Promise<void>;
 }) {
@@ -113,7 +127,7 @@ function Loaded({
   const navigate = useNavigate();
   const now = useNow();
   const clearLocation = useMutation(api.clients.clearLocation);
-  const setProspect = useMutation(api.clients.setProspect);
+  const setStatus = useMutation(api.clients.setStatus);
   const removeContact = useMutation(api.clientContacts.remove);
   // A contact's business card, over the whole screen.
   const [card, setCard] = useState<{ url: string; caption: string } | null>(null);
@@ -122,8 +136,9 @@ function Loaded({
   const [editing, setEditing] = useState<SavedPerson>();
   const [renaming, setRenaming] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [settingStatus, setSettingStatus] = useState(false);
 
-  const status = clientStatus(client, now);
+  const status = clientStatus(client, now, inactiveAfterDays);
   const today = isoDate();
   const here = { state: { from: location.pathname } };
 
@@ -138,6 +153,11 @@ function Loaded({
       : null;
 
   const act = (action: Promise<unknown>) => void action.catch((e) => alert(errorMessage(e)));
+
+  function changeStatus(status: ClientStatus) {
+    setSettingStatus(true);
+    act(setStatus({ clientId: client._id, status }).finally(() => setSettingStatus(false)));
+  }
 
   const closeDialog = () => setDialog(null);
 
@@ -328,32 +348,10 @@ function Loaded({
           )}
         </div>
         <div className={base.heroSide}>
-          <ClientStatusBadge status={status} size="large" />
-          <span className={styles.statusHelp}>{CLIENT_STATUS_META[status].help}</span>
-          <div className={styles.actions}>
-            {client.prospect ? (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                title="Los choferes lo verán en su lista para entregarle"
-                onClick={() => act(setProspect({ clientId: client._id, prospect: false }))}
-              >
-                Marcar como cliente
-              </button>
-            ) : (
-              // Once delivered to, it is a client for good.
-              client.deliveryCount === 0 && (
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  title="Los choferes dejarán de verlo hasta su primer pedido o entrega"
-                  onClick={() => act(setProspect({ clientId: client._id, prospect: true }))}
-                >
-                  Volver a prospecto
-                </button>
-              )
-            )}
-          </div>
+          <ClientStatusSelect value={status} onChange={changeStatus} disabled={settingStatus} />
+          <span className={styles.statusHelp}>
+            {clientStatusReason(client, now, inactiveAfterDays)}
+          </span>
         </div>
       </section>
 

@@ -1,23 +1,30 @@
-import { CLIENT_STATUS_META, clientStatusStyle, type ClientStatus } from "../lib/clientStatus";
+import {
+  CLIENT_STATUS_META,
+  clientStatusHelp,
+  clientStatusStyle,
+  type ClientStatus,
+} from "../lib/clientStatus";
 import styles from "./StatusBadge.module.css";
 
 /** Whether a client is active, inactive or still a prospect. Looks like the status badge of a delivery. */
 export function ClientStatusBadge({
   status,
+  inactiveAfterDays,
   size,
 }: {
   status: ClientStatus;
+  /** The company's, for what the badge says it means. */
+  inactiveAfterDays: number;
   size?: "large" | "small";
 }) {
-  const meta = CLIENT_STATUS_META[status];
   return (
     <span
       className={`${styles.badge} ${size ? styles[size] : ""}`}
       style={clientStatusStyle(status)}
-      title={meta.help}
+      title={clientStatusHelp(status, inactiveAfterDays)}
     >
       <i className={styles.dot} />
-      {meta.label}
+      {CLIENT_STATUS_META[status].label}
     </span>
   );
 }

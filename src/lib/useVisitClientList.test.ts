@@ -5,7 +5,7 @@ import { withPendingProspects, type VisitClientList } from "./useVisitClientList
 
 const id = (text: string) => text as Id<"clients">;
 const client = (name: string, changes: Partial<VisitClientList[number]> = {}) =>
-  ({ _id: id(name), name, prospect: false, lastDeliveryAt: null, ...changes }) as VisitClientList[number];
+  ({ _id: id(name), name, prospect: false, lastDeliveryAt: null, marked: null, ...changes }) as VisitClientList[number];
 
 const LIST = [client("HOTEL SOL"), client("RESTAURANTE MAR", { prospect: true })];
 
@@ -13,7 +13,7 @@ test("a prospect typed in a visit still on the phone can be picked again", () =>
   const options = withPendingProspects(LIST, [{ clientName: "Café Luna" }])!;
   expect(options.map((c) => c.name)).toEqual(["CAFÉ LUNA", "HOTEL SOL", "RESTAURANTE MAR"]);
   // It has no id yet, and it is a prospect nobody delivered to.
-  expect(options[0]).toEqual({ name: "CAFÉ LUNA", prospect: true, lastDeliveryAt: null });
+  expect(options[0]).toEqual({ name: "CAFÉ LUNA", prospect: true, lastDeliveryAt: null, marked: null });
 });
 
 test("a name the list already has, or typed twice, is offered once", () => {

@@ -1,6 +1,7 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { CLIENT_STATUSES, MARKED_STATUSES } from "./lib/clientStatus";
 import { ROUTE_KINDS } from "./lib/routes";
 import { VISIT_REJECTIONS, VISIT_RESULTS, VISIT_TYPES } from "./lib/visits";
 
@@ -85,6 +86,9 @@ export const memberRole = v.union(
   v.literal("driverSales"),
 );
 
+/** Where a client stands (see `convex/lib/clientStatus.ts`). */
+export const clientStatus = oneOf(CLIENT_STATUSES);
+
 /** What is done at each stop of a route (see `convex/lib/routes.ts`). */
 export const routeKind = oneOf(ROUTE_KINDS);
 
@@ -160,6 +164,9 @@ export default defineSchema({
     // Where routes start (the warehouse).
     base: v.optional(locationObj),
     serviceArea: v.optional(serviceArea),
+    // Days without a delivery before a client is inactive. Not set = the
+    // default (`lib/clientStatus.ts`).
+    inactiveAfterDays: v.optional(v.number()),
     // Email domain verified for this company in Resend. Never set from the
     // app: a company must not be able to send as another one's domain.
     senderDomain: v.optional(v.string()),
@@ -262,9 +269,12 @@ export default defineSchema({
     // Days between the delivery and the payment deadline of a "credito" delivery.
     creditDays: v.optional(v.number()),
     notifyBy: v.optional(notifyChannel),
-    // Added by a salesperson and never delivered to nor sold to yet: drivers
-    // don't see it. Not set = a client.
+    // Added by a salesperson and never delivered to nor sold to yet, or put
+    // back by the office: drivers don't see it. Not set = a client.
     prospect: v.optional(v.boolean()),
+    // The office said it is active or inactive, and when. A later delivery
+    // counts for more (`lib/clientStatus.ts`). Never set on a prospect.
+    marked: v.optional(v.object({ status: oneOf(MARKED_STATUSES), at: v.number() })),
     // Made up to try the app while the company is being prepared: deleted when
     // it is handed over (`convex/support.ts`).
     sample: v.optional(v.boolean()),

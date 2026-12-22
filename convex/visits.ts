@@ -4,6 +4,7 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import { saveVisitContact } from "./clientContacts";
 import { findOrCreateClient } from "./clients";
 import { capabilitiesFor, displayName, getCompany, getOwned, requireVisits } from "./lib/access";
+import { inactiveAfterDaysOf } from "./lib/clientStatus";
 import { isoDate } from "./lib/dates";
 import { photoUrl } from "./lib/photos";
 import { visitRow, visitSummary } from "./lib/rows";
@@ -81,7 +82,11 @@ async function arrivalClient(
   if (!clientName) return null;
   // The phone says the type when it knows the client. From a route stop it may
   // not yet (the list wasn't on it): then it is what the client was on arriving.
-  const type = args.type ?? (client ? visitTypeFor(client, arrivedAt) : undefined);
+  let type = args.type;
+  if (!type && client) {
+    const company = await getCompany(ctx, companyId);
+    type = visitTypeFor(client, arrivedAt, inactiveAfterDaysOf(company));
+  }
   return { clientId: client?._id, clientName, type };
 }
 
@@ -235,7 +240,10 @@ export const report = mutation({
     // As the phone said it or, from one that didn't know the client, as it was
     // set on arriving. Worked out here only for a visit that never said who it
     // was with until now, and before the order below changes what the client is.
-    const type = args.type ?? visit.type ?? visitTypeFor(client, visit.arrivedAt);
+    const type =
+      args.type ??
+      visit.type ??
+      visitTypeFor(client, visit.arrivedAt, inactiveAfterDaysOf(company));
     // They ordered: the driver has to find them to deliver it.
     if (client.prospect && args.result === "pedido") {
       await ctx.db.patch(client._id, { prospect: undefined });

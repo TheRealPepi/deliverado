@@ -243,7 +243,7 @@ test("another company's ids behave like ones that don't exist, and nothing of ou
     }),
   ).rejects.toThrow(gone);
   await expect(
-    rival.mutation(api.clients.setProspect, { clientId: ours.clientId, prospect: true }),
+    rival.mutation(api.clients.setStatus, { clientId: ours.clientId, status: "inactivo" }),
   ).rejects.toThrow(gone);
   await expect(
     rival.mutation(api.clients.setLocation, { clientId: ours.clientId, location: FAR }),

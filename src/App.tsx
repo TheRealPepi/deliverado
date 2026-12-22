@@ -180,7 +180,7 @@ function OfficeApp({ me }: { me: Me }) {
             path={path}
             element={
               <Suspense fallback={<CenteredSpinner />}>
-                <RouteBuilderPage />
+                <RouteBuilderPage inactiveAfterDays={me.company.inactiveAfterDays} />
               </Suspense>
             }
           />
@@ -190,9 +190,12 @@ function OfficeApp({ me }: { me: Me }) {
         <Route path="choferes" element={<Navigate to="/empleados" replace />} />
         <Route
           path="clientes"
-          element={<ClientsPage phoneCountryCode={me.company.phoneCountryCode} />}
+          element={<ClientsPage company={me.company} canManageCompany={manageCompany} />}
         />
-        <Route path="clientes/:id" element={<ClientPage />} />
+        <Route
+          path="clientes/:id"
+          element={<ClientPage inactiveAfterDays={me.company.inactiveAfterDays} />}
+        />
         <Route path="vehiculos" element={<VehiclesPage />} />
         {(manageCompany || manageUsers) && (
           <Route path="configuracion" element={<SettingsLayout me={me} />}>
@@ -238,7 +241,15 @@ function FieldApp({ me }: { me: Me }) {
         />
       )}
       {work.visit && (
-        <Route path="visita/nueva" element={<CheckInWizard clients={visitClientList.clients} />} />
+        <Route
+          path="visita/nueva"
+          element={
+            <CheckInWizard
+              clients={visitClientList.clients}
+              inactiveAfterDays={me.company.inactiveAfterDays}
+            />
+          }
+        />
       )}
       {work.visit && <Route path="visita" element={<VisitWizard me={me} contacts={contacts} />} />}
       <Route element={<FieldLayout me={me} work={work} />}>

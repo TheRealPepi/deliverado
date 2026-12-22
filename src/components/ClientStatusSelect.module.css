@@ -1,0 +1,87 @@
+.root {
+  position: relative;
+}
+
+/* The status badge, as a button. */
+.trigger {
+  border: 1px solid color-mix(in srgb, var(--status-fg) 25%, transparent);
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  border-color: var(--status-fg);
+}
+
+.trigger[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.trigger svg {
+  margin-right: -4px;
+}
+
+.menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 300px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--status-bg);
+}
+
+.option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* On the first line, the name's. */
+.option > i {
+  margin-top: 6px;
+}
+
+.option svg {
+  flex-shrink: 0;
+  color: var(--status-fg);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.text strong {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* Where the client's page puts the badge on the left, under the name. */
+@media (max-width: 760px) {
+  .menu {
+    right: auto;
+    left: 0;
+    max-width: calc(100vw - 72px);
+  }
+}

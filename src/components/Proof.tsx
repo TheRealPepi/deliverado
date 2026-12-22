@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { googleMapsUrl, osmEmbedUrl } from "../lib/maps";
+import { googleMapsUrl } from "../lib/maps";
 import { ExternalIcon } from "./Icons";
 import { Lightbox } from "./Lightbox";
 import { Photo } from "./Photo";
+import { PointMap } from "./PointMap";
 import styles from "./Proof.module.css";
 
 /** A saved position on a map, with the way out to Google Maps and how exact the phone said it was. */
@@ -16,7 +17,7 @@ export function LocationMap({
 }) {
   return (
     <>
-      <iframe className={styles.map} title={title} src={osmEmbedUrl(point)} loading="lazy" />
+      <PointMap className={styles.map} title={title} point={point} lazy />
       <div className={styles.mapFooter}>
         <a href={googleMapsUrl(point)} target="_blank" rel="noreferrer">
           Abrir en Google Maps <ExternalIcon size={14} />

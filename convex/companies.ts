@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { getCompany, getViewer, memberByEmail, refuseLiveSupport, requireAdmin } from "./lib/access";
+import { inactiveAfterDaysOf, isInactiveAfterDays, MAX_INACTIVE_AFTER_DAYS } from "./lib/clientStatus";
 import { countryByCode, countryForDialCode, DEFAULT_COUNTRY } from "./lib/countries";
 import { canonicalTimeZone, isIsoDate } from "./lib/dates";
 import { REMINDERS_AVAILABLE } from "./lib/due";
@@ -131,6 +132,7 @@ export const get = query({
       tagline: company.tagline ?? "",
       logo: await logoOf(ctx, company),
       serviceArea: company.serviceArea ?? null,
+      inactiveAfterDays: inactiveAfterDaysOf(company),
       reminders: {
         startDate: reminders.startDate ?? "",
         fromName: reminders.fromName ?? "",
@@ -188,6 +190,18 @@ export const update = mutation({
       ...companyFields(args),
       ...(area === undefined ? {} : { serviceArea: area ?? undefined }),
     });
+  },
+});
+
+/** After how many days without a delivery a client is inactive (`clientStatus`). */
+export const setInactiveAfterDays = mutation({
+  args: { days: v.number() },
+  handler: async (ctx, { days }) => {
+    const { companyId } = await requireAdmin(ctx, "manageCompany");
+    if (!isInactiveAfterDays(days)) {
+      throw new ConvexError(`Escribe un número de días entre 1 y ${MAX_INACTIVE_AFTER_DAYS}.`);
+    }
+    await ctx.db.patch(companyId, { inactiveAfterDays: days });
   },
 });
 

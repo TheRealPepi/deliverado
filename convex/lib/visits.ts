@@ -19,12 +19,16 @@ const VISIT_TYPE_OF: Record<ClientStatus, VisitType> = {
 /**
  * The type of a visit to a client, as of `now`. The salesperson doesn't choose
  * it: a new name or a prospect is a prospect, and a client is current unless
- * its last delivery was long ago (`clientStatus`, the rule the office's list
- * uses too). The phone works it out when it knows the client; the server does
+ * its last delivery was long ago or the office said so (`clientStatus`, the
+ * rule the office's list uses too, with the company's `inactiveAfterDays`). The phone works it out when it knows the client; the server does
  * for a visit that came without one.
  */
-export function visitTypeFor(client: ClientStanding | undefined, now: number): VisitType {
-  return client ? VISIT_TYPE_OF[clientStatus(client, now)] : "prospecto";
+export function visitTypeFor(
+  client: ClientStanding | undefined,
+  now: number,
+  inactiveAfterDays: number,
+): VisitType {
+  return client ? VISIT_TYPE_OF[clientStatus(client, now, inactiveAfterDays)] : "prospecto";
 }
 
 export const VISIT_RESULTS = ["pedido", "cotizacion", "muestra", "volver", "no_interesado"] as const;
