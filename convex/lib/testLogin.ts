@@ -46,6 +46,8 @@ export const TEST_USERS: readonly TestUser[] = [
   testUser("vendedor", "Vendedora de Prueba", "sales", "Vendedor"),
   testUser("chofer-vendedor", "Chofer Vendedor de Prueba", "driverSales", "Chofer y vendedor"),
   testUser("sin-acceso", "Sin Acceso de Prueba", null, "Sin empresa"),
+  // An operator once SUPPORT_EMAILS has their email (see README).
+  testUser("operador", "Operador de Prueba", null, "Operador"),
 ];
 
 export const TEST_OWNER_EMAIL = TEST_USERS[0].email;

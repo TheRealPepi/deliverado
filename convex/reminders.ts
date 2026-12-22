@@ -11,7 +11,7 @@ import {
   type ActionCtx,
 } from "./_generated/server";
 import type { ReminderConfig } from "./companies";
-import { getOwned, requireOffice } from "./lib/access";
+import { getCompany, getOwned, requireOffice } from "./lib/access";
 import { formatIsoLong, isIsoDate, isoDate, localParts, shiftDays } from "./lib/dates";
 import { deliveredRange, dueDateFor, reminderDue, WEEK } from "./lib/due";
 import { reminderEmailHtml } from "./lib/reminderEmail";
@@ -66,7 +66,8 @@ export const pending = internalQuery({
   args: { companyId: v.id("companies"), today: v.string(), start: v.string() },
   handler: async (ctx, { companyId, today, start }): Promise<Batch[]> => {
     const company = await ctx.db.get(companyId); // tenant-ok: internal, for the company it is told
-    if (!company) return [];
+    // One being prepared has made-up deliveries: nothing goes out, whoever asks.
+    if (!company || company.setup) return [];
     const { timeZone } = company;
     const batches = new Map<string, Batch>();
 
@@ -346,7 +347,7 @@ export const tick = internalMutation({
     const started: string[] = [];
     // tenant-ok: the job is for every company.
     for (const company of await ctx.db.query("companies").collect()) {
-      if (!company.reminders?.startDate) continue;
+      if (!company.reminders?.startDate || company.setup) continue;
       const today = isoDate(now, company.timeZone);
       if (localParts(now, company.timeZone).hours < SEND_HOUR) continue;
       if (company.remindersLastRunOn === today) continue;
@@ -364,7 +365,7 @@ export const testBatches = internalQuery({
   handler: async (ctx, { companyId, clientId }): Promise<Batch[]> => {
     const company = await ctx.db.get(companyId); // tenant-ok: internal, for the company it is told
     const client = await getOwned(ctx, companyId, clientId);
-    if (!company || !client) return [];
+    if (!company || company.setup || !client) return [];
     return clientChannels(client).map(({ channel, to }) => ({
       clientId,
       clientName: client.name,
@@ -391,7 +392,11 @@ export const deliverTest = internalAction({
 export const sendTest = mutation({
   args: { clientId: v.id("clients") },
   handler: async (ctx, { clientId }) => {
-    const { companyId } = await requireOffice(ctx);
+    const { companyId, support } = await requireOffice(ctx);
+    if (support) throw new ConvexError("Soporte no puede enviar mensajes de prueba.");
+    if ((await getCompany(ctx, companyId)).setup) {
+      throw new ConvexError("La empresa todavía se está preparando: no envía mensajes.");
+    }
     const client = await getOwned(ctx, companyId, clientId);
     if (!client) throw new ConvexError("El cliente ya no existe.");
     if (clientChannels(client).length === 0) {

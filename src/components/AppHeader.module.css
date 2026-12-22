@@ -50,6 +50,11 @@
   white-space: nowrap;
 }
 
+.account {
+  display: flex;
+  flex: none;
+}
+
 .signOut {
   flex: none;
   padding: 8px 12px;
@@ -58,6 +63,7 @@
   background: transparent;
   color: #fff;
   font-weight: 600;
+  text-decoration: none;
 }
 
 .signOut:hover {

@@ -1,7 +1,9 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { NavLink } from "react-router-dom";
+import { useMutation } from "convex/react";
+import { Link, NavLink } from "react-router-dom";
+import { api } from "../../convex/_generated/api";
 import { APP_NAME } from "../lib/brand";
-import { ROLE_LABELS, type Me } from "../lib/me";
+import { OPERATOR_PATH, ROLE_LABELS, type Me } from "../lib/me";
 import { useOnline } from "../lib/useOnline";
 import styles from "./AppHeader.module.css";
 import { CompanyLogo } from "./CompanyLogo";
@@ -22,6 +24,7 @@ export function AppHeader({
   pending?: Pending;
 }) {
   const { signOut } = useAuthActions();
+  const exitSupport = useMutation(api.support.exit);
   const online = useOnline();
   // Missing altogether in a profile a phone stored before companies had logos.
   const logo = me.company.logo ?? null;
@@ -42,7 +45,9 @@ export function AppHeader({
     ) {
       return;
     }
-    void signOut();
+    // Leaving the company too, so its log says when support really left.
+    if (me.support) void exitSupport().catch(() => {}).then(() => signOut());
+    else void signOut();
   }
 
   return (
@@ -54,13 +59,20 @@ export function AppHeader({
             <div className={styles.names}>
               <div className={styles.brand}>{me.company.name || APP_NAME}</div>
               <div className={styles.user}>
-                {me.name.split(" ")[0]} · {ROLE_LABELS[me.memberRole]}
+                {me.name.split(" ")[0]} · {me.support ? "Soporte" : ROLE_LABELS[me.memberRole]}
               </div>
             </div>
           </div>
-          <button type="button" className={styles.signOut} onClick={handleSignOut}>
-            Salir
-          </button>
+          <div className={styles.account}>
+            {me.operator && !me.support && (
+              <Link to={OPERATOR_PATH} className={styles.signOut}>
+                Operador
+              </Link>
+            )}
+            <button type="button" className={styles.signOut} onClick={handleSignOut}>
+              {me.support ? "Cerrar sesión" : "Salir"}
+            </button>
+          </div>
         </div>
         {tabs && (
           <nav className={styles.tabs}>

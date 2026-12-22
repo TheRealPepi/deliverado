@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { contactsOf } from "./clientContacts";
-import { requireAdmin } from "./lib/access";
+import { refuseLiveSupport, requireAdmin } from "./lib/access";
 import { matchContact, type Person } from "./lib/contacts";
 import {
   contactPhotos,
@@ -118,7 +118,9 @@ export const exportPage = query({
     cursor: v.union(v.string(), v.null()),
   },
   handler: async (ctx, { table, cursor }) => {
-    const { companyId } = await requireAdmin(ctx, "manageCompany");
+    const viewer = await requireAdmin(ctx, "manageCompany");
+    refuseLiveSupport(viewer);
+    const { companyId } = viewer;
     const page = await companyPage(ctx, table, companyId, { cursor, numItems: EXPORT_PAGE });
     const rows = await Promise.all(
       page.page.map(async (row) => {
@@ -220,6 +222,28 @@ const DELETE_TABLES = [
   "clients",
 ] as const satisfies readonly ExportTable[];
 
+/**
+ * Deletes some rows, with their files, of the first of `tables` where the
+ * company has any, and says which one it was; null when there is nothing left.
+ * Each call is part of one transaction: do the next one in a new one.
+ */
+export async function deleteSome(
+  ctx: MutationCtx,
+  companyId: Id<"companies">,
+  tables: readonly ExportTable[],
+): Promise<ExportTable | null> {
+  for (const table of tables) {
+    const { page } = await companyPage(ctx, table, companyId, { cursor: null, numItems: DELETE_BATCH });
+    if (page.length === 0) continue;
+    for (const row of page) {
+      for (const file of Object.values(rowPhotos(table, row)?.photos ?? {})) await deleteFile(ctx, file);
+      await ctx.db.delete(row._id);
+    }
+    return table;
+  }
+  return null;
+}
+
 /** Deletes a user and everything Convex Auth keeps about their sign-ins. */
 async function deleteUser(ctx: MutationCtx, userId: Id<"users">) {
   const sessions = await ctx.db
@@ -284,14 +308,8 @@ export const deleteCompany = internalMutation({
       };
     }
 
-    for (const table of DELETE_TABLES) {
-      const { page } = await companyPage(ctx, table, companyId, { cursor: null, numItems: DELETE_BATCH });
-      if (page.length === 0) continue;
-      for (const row of page) {
-        for (const file of Object.values(rowPhotos(table, row)?.photos ?? {})) await deleteFile(ctx, file);
-        await ctx.db.delete(row._id);
-      }
-      // Each step is one transaction: the next batch, in a new one.
+    const table = await deleteSome(ctx, companyId, DELETE_TABLES);
+    if (table !== null) {
       await ctx.scheduler.runAfter(0, internal.privacy.deleteCompany, { companyId, confirm });
       return { status: "deleting" as const, table };
     }
@@ -311,6 +329,11 @@ export const deleteCompany = internalMutation({
       .withIndex("by_company", (q) => q.eq("companyId", companyId))
       .collect();
     for (const secret of secrets) await ctx.db.delete(secret._id);
+    const supportSessions = await ctx.db
+      .query("supportSessions")
+      .withIndex("by_company", (q) => q.eq("companyId", companyId))
+      .collect();
+    for (const session of supportSessions) await ctx.db.delete(session._id);
     await deleteFile(ctx, company.logo?.storageId);
     await ctx.db.delete(companyId);
     return { status: "done" as const };

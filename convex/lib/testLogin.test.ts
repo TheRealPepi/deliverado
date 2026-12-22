@@ -12,7 +12,7 @@ import {
 const SECRET = "un-secreto-de-prueba-largo";
 const DEV = { TEST_LOGIN_SECRET: SECRET, SITE_URL: "http://localhost:5173" };
 
-test("there is a test user for every role, one without access, all on the made-up domain", () => {
+test("there is a test user for every role, one without access, an operator, all on the made-up domain", () => {
   expect(TEST_USERS.map((user) => user.role)).toEqual([
     "owner",
     "admin",
@@ -20,6 +20,7 @@ test("there is a test user for every role, one without access, all on the made-u
     "driver",
     "sales",
     "driverSales",
+    null,
     null,
   ]);
   for (const user of TEST_USERS) expect(user.email.endsWith(`@${TEST_EMAIL_DOMAIN}`)).toBe(true);

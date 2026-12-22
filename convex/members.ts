@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
-import { displayName, getOwned, memberByEmail, requireAdmin, type Role } from "./lib/access";
+import { displayName, getOwned, memberByEmail, refuseLiveSupport, requireAdmin, type Role } from "./lib/access";
 import { cleanEmail, isEmail } from "./lib/text";
 import { memberRole } from "./schema";
 
@@ -48,7 +48,7 @@ export const list = query({
           // Null until they sign in for the first time.
           name: user ? displayName(user) : null,
           image: user?.image ?? null,
-          isMe: member._id === me._id,
+          isMe: member._id === me?._id,
         };
       }),
     );
@@ -69,7 +69,9 @@ function assignable(role: Role) {
 export const add = mutation({
   args: { email: v.string(), role: memberRole },
   handler: async (ctx, args) => {
-    const { user, companyId } = await requireAdmin(ctx, "manageUsers");
+    const viewer = await requireAdmin(ctx, "manageUsers");
+    refuseLiveSupport(viewer);
+    const { user, companyId } = viewer;
     const role = assignable(args.role);
     const email = cleanEmail(args.email);
     if (!isEmail(email)) throw new ConvexError("El correo no es válido.");
@@ -89,7 +91,7 @@ export const add = mutation({
 /** The member to change: one of this company, who isn't the owner or the caller. */
 async function editableMember(
   ctx: QueryCtx,
-  viewer: { member: { _id: Id<"members"> }; companyId: Id<"companies"> },
+  viewer: { member: { _id: Id<"members"> } | null; companyId: Id<"companies"> },
   memberId: Id<"members">,
 ) {
   const member = await getOwned(ctx, viewer.companyId, memberId);
@@ -97,7 +99,7 @@ async function editableMember(
   if (member.role === "owner") {
     throw new ConvexError("El dueño de la empresa no se puede cambiar ni quitar.");
   }
-  if (member._id === viewer.member._id) {
+  if (member._id === viewer.member?._id) {
     throw new ConvexError("No puedes cambiar tu propio acceso. Pídeselo a otro administrador.");
   }
   return member;
@@ -107,6 +109,7 @@ export const setRole = mutation({
   args: { memberId: v.id("members"), role: memberRole },
   handler: async (ctx, args) => {
     const viewer = await requireAdmin(ctx, "manageUsers");
+    refuseLiveSupport(viewer);
     const role = assignable(args.role);
     const member = await editableMember(ctx, viewer, args.memberId);
     await ctx.db.patch(member._id, { role });
@@ -118,6 +121,7 @@ export const remove = mutation({
   args: { memberId: v.id("members") },
   handler: async (ctx, args) => {
     const viewer = await requireAdmin(ctx, "manageUsers");
+    refuseLiveSupport(viewer);
     const member = await editableMember(ctx, viewer, args.memberId);
     await ctx.db.delete(member._id);
   },

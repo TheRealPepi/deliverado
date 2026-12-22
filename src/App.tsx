@@ -1,11 +1,11 @@
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { CenteredSpinner, FullScreenSpinner } from "./components/Spinner";
 import { setTimeZone } from "./lib/dates";
-import { fieldWork, memberFrom, upgradeCachedMe, type Me } from "./lib/me";
+import { fieldWork, memberFrom, OPERATOR_PATH, upgradeCachedMe, type Me } from "./lib/me";
 import { clearCache, readCache, writeCache } from "./lib/offlineCache";
 import { clearPhotos } from "./lib/photos";
 import { OutboxProvider } from "./lib/OutboxProvider";
@@ -27,6 +27,7 @@ import { UsersPage } from "./pages/admin/settings/UsersPage";
 import { VehiclesPage } from "./pages/admin/VehiclesPage";
 import { VisitsPage } from "./pages/admin/VisitsPage";
 import { FieldLayout } from "./components/FieldLayout";
+import { SupportBanner } from "./components/SupportBanner";
 import { DeliveryPage } from "./pages/DeliveryPage";
 import { NewDeliveryWizard } from "./pages/driver/NewDeliveryWizard";
 import { FieldHomePage } from "./pages/field/FieldHomePage";
@@ -41,6 +42,11 @@ import { VisitPage } from "./pages/VisitPage";
 // Loaded on demand: it brings the map library, which drivers never need.
 const RouteBuilderPage = lazy(() =>
   import("./pages/admin/RouteBuilderPage").then((m) => ({ default: m.RouteBuilderPage })),
+);
+
+// Loaded on demand: only the operators of the platform ever open it.
+const OperatorPage = lazy(() =>
+  import("./pages/operator/OperatorPage").then((m) => ({ default: m.OperatorPage })),
 );
 
 /** Where one signs in. Everything else leads here without a session. */
@@ -62,7 +68,8 @@ export default function App() {
   const token = useAuthToken();
   const result = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const { pathname } = useLocation();
-  const atSignIn = pathname.replace(/\/+$/, "") === SIGN_IN_PATH;
+  const path = pathname.replace(/\/+$/, "");
+  const atSignIn = path === SIGN_IN_PATH;
 
   // Without signal the server can't confirm the session, so `isLoading` never
   // ends. A driver or a salesperson who was signed in on this phone then gets
@@ -76,7 +83,8 @@ export default function App() {
     // What the phone keeps is the view of one company of someone who works
     // away from the signal: anything else (no access any more, an office role,
     // another company) starts clean.
-    const inTheField = fieldWork(member) !== null;
+    // Nor is anything kept of a company support is only visiting.
+    const inTheField = fieldWork(member) !== null && !member?.support;
     if (!inTheField || (stored && stored !== member?.company._id)) clearCache();
     if (inTheField) writeCache("me", result);
   }, [result]);
@@ -86,6 +94,10 @@ export default function App() {
       clearPhotos();
     }
   }, [isLoading, isAuthenticated]);
+
+  // Photos are kept in memory by their address, whoever may still open them.
+  const supporting = result?.support ? result.company?._id : undefined;
+  useEffect(() => clearPhotos, [supporting]);
 
   if (isLoading || (isAuthenticated && result === undefined)) {
     const offlineMe =
@@ -100,7 +112,16 @@ export default function App() {
   }
 
   const me = memberFrom(result);
+  // Everyone else gets what they'd get at any other address.
+  if (result?.operator && path === OPERATOR_PATH) {
+    return (
+      <Suspense fallback={<FullScreenSpinner />}>
+        <OperatorPage inside={me?.support ? me.company.name : null} hasCompany={me !== null && !me.support} />
+      </Suspense>
+    );
+  }
   if (!me) {
+    if (result?.operator) return <Navigate to={OPERATOR_PATH} replace />;
     return result?.canCreateCompany ? (
       <CreateCompanyPage email={result.email} />
     ) : (
@@ -110,6 +131,20 @@ export default function App() {
   // Before any screen is rendered: they all show dates in the company's time.
   setTimeZone(me.company.timeZone);
 
+  if (me.support) {
+    return (
+      // Remounted for each company: nothing on screen is carried to another one.
+      <Fragment key={me.company._id}>
+        <SupportBanner company={me.company.name} support={me.support} />
+        <CompanyApp me={me} />
+      </Fragment>
+    );
+  }
+  return <CompanyApp me={me} />;
+}
+
+/** The app of someone in a company, by what they do in it. */
+function CompanyApp({ me }: { me: Me }) {
   switch (me.memberRole) {
     case "owner":
     case "admin":

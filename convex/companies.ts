@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
-import { getCompany, getViewer, requireAdmin } from "./lib/access";
+import { getCompany, getViewer, memberByEmail, refuseLiveSupport, requireAdmin } from "./lib/access";
 import { countryByCode, countryForDialCode, DEFAULT_COUNTRY } from "./lib/countries";
 import { canonicalTimeZone, isIsoDate } from "./lib/dates";
 import { isValidPoint } from "./lib/geo";
@@ -29,7 +29,7 @@ const DEFAULT_TEMPLATES = {
 };
 
 /** Name, zone and the rest of what the company's own settings page edits, checked. */
-function companyFields(args: {
+export function companyFields(args: {
   name: string;
   timeZone: string;
   country?: string;
@@ -81,8 +81,8 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const viewer = await getViewer(ctx);
     if (viewer === null) throw new ConvexError("No tienes acceso a esta aplicación.");
-    const { user, member } = viewer;
-    if (member) throw new ConvexError("Tu correo ya pertenece a una empresa.");
+    const { user, access } = viewer;
+    if (access) throw new ConvexError("Tu correo ya pertenece a una empresa.");
     if (!user.email) {
       throw new ConvexError("Tu cuenta no tiene correo. Entra con una cuenta de Google que lo tenga.");
     }
@@ -333,7 +333,9 @@ export const updateReminders = mutation({
 export const setWhatsAppToken = mutation({
   args: { token: v.string() },
   handler: async (ctx, args) => {
-    const { companyId } = await requireAdmin(ctx, "manageCompany");
+    const viewer = await requireAdmin(ctx, "manageCompany");
+    refuseLiveSupport(viewer);
+    const { companyId } = viewer;
     const token = args.token.trim();
     if (token && (token.length < 20 || /\s/.test(token))) {
       throw new ConvexError("Ese token no parece válido. Cópialo completo desde Meta.");
@@ -397,7 +399,9 @@ export const reminderConfig = internalQuery({
 export const viewerReminderConfig = internalQuery({
   args: {},
   handler: async (ctx): Promise<{ to: string; config: ReminderConfig }> => {
-    const { user, companyId } = await requireAdmin(ctx, "manageCompany");
+    const { user, support, companyId } = await requireAdmin(ctx, "manageCompany");
+    // Asked by an action, which `getViewer` can't tell from a query.
+    if (support) throw new ConvexError("Soporte no puede enviar mensajes de prueba.");
     if (!user.email) throw new ConvexError("Tu cuenta no tiene correo.");
     return {
       to: cleanEmail(user.email),
@@ -425,12 +429,34 @@ export const list = internalQuery({
           timeZone: company.timeZone,
           owner: members.find((m) => m.role === "owner")?.email ?? null,
           members: members.length,
+          setup: company.setup ?? false,
           senderDomain: company.senderDomain ?? null,
           remindersFrom: company.reminders?.startDate ?? null,
           remindersLastRunOn: company.remindersLastRunOn ?? null,
         };
       }),
     );
+  },
+});
+
+/**
+ * Creates a company for someone who hasn't signed in yet, with their email as
+ * its owner: `npx convex run companies:createFor '{"email": "…", "name": "…",
+ * "timeZone": "America/Cancun", "country": "MX"}'`. They go straight into it
+ * the first time they sign in with that Google account.
+ */
+export const createFor = internalMutation({
+  args: { email: v.string(), name: v.string(), timeZone: v.string(), country: v.string() },
+  handler: async (ctx, { email: typedEmail, ...args }) => {
+    const email = cleanEmail(typedEmail);
+    if (!isEmail(email)) throw new ConvexError("El correo no es válido.");
+    if (await memberByEmail(ctx, email)) {
+      throw new ConvexError(`${email} ya pertenece a una empresa.`);
+    }
+    const fields = companyFields(args);
+    const companyId = await ctx.db.insert("companies", fields);
+    await ctx.db.insert("members", { companyId, email, role: "owner" });
+    return { companyId, name: fields.name, owner: email };
   },
 });
 

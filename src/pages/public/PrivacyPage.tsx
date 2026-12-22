@@ -178,6 +178,18 @@ export function PrivacyPage() {
             nube. Solo lo hacemos para dar soporte o resolver una falla, a petición de su empresa, y
             ese compromiso queda en el contrato de encargado.
           </p>
+          <p>
+            Para dar soporte, una persona autorizada de {APP_NAME} puede entrar a su empresa en la app.
+            Entra con su propio nombre, nunca como uno de sus usuarios, por un máximo de una hora y en
+            modo solo lectura; para hacer un cambio tiene que indicarlo aparte, con el motivo. No puede
+            registrar entregas ni visitas, cambiar usuarios, enviar mensajes de prueba ni exportar los
+            datos. El dueño y los administradores ven quién entró, cuándo, por qué y si pudo hacer
+            cambios en Configuración → Empresa → Accesos de soporte.
+          </p>
+          <p>
+            Si preparamos la cuenta antes de entregarla, al entregarla borramos los clientes de ejemplo
+            y las entregas, visitas, rutas y contactos de prueba.
+          </p>
 
           <h2>Cómo se protegen</h2>
           <p>

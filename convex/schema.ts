@@ -166,7 +166,39 @@ export default defineSchema({
     reminders: v.optional(companyReminders),
     // Local day ("YYYY-MM-DD") of the last reminders run.
     remindersLastRunOn: v.optional(v.string()),
+    // Being prepared by an operator for a client who hasn't got it yet
+    // (`convex/support.ts`): it has no owner and sends no reminders.
+    setup: v.optional(v.boolean()),
+    // Being handed over to this email: what was tried out is being deleted,
+    // and then they become the owner. With `error`, it couldn't finish.
+    handover: v.optional(v.object({ email: v.string(), error: v.optional(v.string()) })),
   }),
+
+  // Each time an operator of the platform entered a company (`convex/support.ts`):
+  // both what gives them access while it lasts and the log the company sees.
+  // The operator is never one of its members.
+  supportSessions: defineTable({
+    companyId: v.id("companies"),
+    operatorId: v.id("users"),
+    // As they were then.
+    operatorName: v.string(),
+    operatorEmail: v.string(),
+    // Only the sign-in that entered is inside: not the operator's other devices.
+    authSessionId: v.id("authSessions"),
+    reason: v.string(),
+    // The company was still being prepared when they entered.
+    setup: v.boolean(),
+    // When they allowed themselves to edit a company already in use, and why.
+    editingSince: v.optional(v.number()),
+    editingReason: v.optional(v.string()),
+    // Trying the phone app instead of the office (only while preparing it).
+    phoneApp: v.optional(v.boolean()),
+    expiresAt: v.number(),
+    // Not set = still inside, until `expiresAt`.
+    endedAt: v.optional(v.number()),
+  })
+    .index("by_auth_session", ["authSessionId", "endedAt"])
+    .index("by_company", ["companyId"]),
 
   // Apart from `companies` so no query returns them by accident.
   companySecrets: defineTable({
@@ -232,6 +264,9 @@ export default defineSchema({
     // Added by a salesperson and never delivered to nor sold to yet: drivers
     // don't see it. Not set = a client.
     prospect: v.optional(v.boolean()),
+    // Made up to try the app while the company is being prepared: deleted when
+    // it is handed over (`convex/support.ts`).
+    sample: v.optional(v.boolean()),
     // What the office keeps about the client on its page (`clients.updateDetails`).
     // Office only, like the payment data: who to ask for and how to reach them.
     contactName: v.optional(v.string()),

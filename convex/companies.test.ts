@@ -93,6 +93,35 @@ test("two people can each create their own company, apart from each other", asyn
   expect(await asOutsider.query(api.members.list, {})).toHaveLength(1);
 });
 
+test("the operator can create a company for someone who hasn't signed in yet", async () => {
+  const { t } = await setup();
+  const email = "nuevo.cliente@gmail.com";
+  const createFor = (changes: Partial<typeof NEW_COMPANY & { email: string }> = {}) =>
+    t.mutation(internal.companies.createFor, { ...NEW_COMPANY, email, ...changes });
+  const before = await t.query(internal.companies.list, {});
+
+  // The same checks as the app's form, and one company per email.
+  await expect(createFor({ email: "nuevo.cliente" })).rejects.toThrow("correo no es válido");
+  await expect(createFor({ name: " " })).rejects.toThrow("Escribe el nombre de la empresa");
+  await expect(createFor({ timeZone: "America/Cozumel" })).rejects.toThrow("zona horaria no es válida");
+  await expect(createFor({ country: "XX" })).rejects.toThrow("Elige el país");
+  await expect(createFor({ email: ADMIN_EMAIL })).rejects.toThrow("ya pertenece a una empresa");
+  expect(await t.query(internal.companies.list, {})).toEqual(before);
+
+  const created = await createFor({ email: " Nuevo.Cliente@Gmail.com " });
+  expect(created).toMatchObject({ name: "Lavandería del Sur", owner: email });
+  await expect(createFor()).rejects.toThrow("ya pertenece a una empresa");
+
+  // Their first sign-in takes them straight into it, as its owner.
+  const userId = await t.run((ctx) => ctx.db.insert("users", { email }));
+  const asClient = t.withIdentity({ subject: `${userId}|session` });
+  expect(await asClient.query(api.users.me)).toMatchObject({
+    memberRole: "owner",
+    company: { _id: created.companyId, name: "Lavandería del Sur", phoneCountryCode: "52" },
+    canCreateCompany: false,
+  });
+});
+
 test("each role gets its own part of the app", async () => {
   const { asOwner, asAdmin, asOffice, asDriver } = await setup();
   const me = async (who: typeof asOwner) => {

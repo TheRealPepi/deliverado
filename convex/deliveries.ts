@@ -8,6 +8,7 @@ import {
   displayName,
   getCompany,
   getOwned,
+  refuseLiveSupport,
   requireDelivery,
   requireOffice,
 } from "./lib/access";
@@ -106,7 +107,9 @@ export const create = mutation({
     clientRequestId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { user, companyId } = await requireDelivery(ctx);
+    const viewer = await requireDelivery(ctx);
+    refuseLiveSupport(viewer);
+    const { user, companyId } = viewer;
 
     // A retry of an upload whose response got lost: it's already saved. Only
     // the driver's own upload counts, so nobody learns another delivery's id

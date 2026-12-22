@@ -65,7 +65,7 @@ npx convex env get TEST_LOGIN_SECRET                             # cópialo a .e
 npx convex run testLogin:seed                                    # crea la "Empresa de Prueba" y sus usuarios
 ```
 
-Con `npm run dev`, la pantalla de entrada muestra **Usuarios de prueba**, con un botón por rol (dueño, administrador, oficina, chofer, vendedor, chofer y vendedor) y uno sin acceso. Son personas inventadas (`…@prueba.deliverado.test`) que solo pertenecen a esa empresa, con algunos clientes y un vehículo. Para empezar de cero: `npx convex run testLogin:reset` y, cuando termine, otra vez `testLogin:seed`.
+Con `npm run dev`, la pantalla de entrada muestra **Usuarios de prueba**, con un botón por rol (dueño, administrador, oficina, chofer, vendedor, chofer y vendedor), uno sin acceso y un operador (que lo es si corres `npx convex env set SUPPORT_EMAILS operador@prueba.deliverado.test` en desarrollo). Son personas inventadas (`…@prueba.deliverado.test`) que solo pertenecen a esa empresa, con algunos clientes y un vehículo. Para empezar de cero: `npx convex run testLogin:reset` y, cuando termine, otra vez `testLogin:seed`.
 
 En producción no existe: el botón solo está en el servidor de desarrollo (la versión publicada no trae ese código) y el backend solo lo acepta donde está `TEST_LOGIN_SECRET`, nunca en el deployment de producción (`PROD_CONVEX_DEPLOYMENT` en `convex/lib/origins.ts`, el mismo de `netlify.toml`; si cambia el deployment de producción, cambia los dos), y solo para esos correos (`convex/lib/testLogin.ts`).
 
@@ -347,9 +347,29 @@ Cada empresa usa su propia cuenta de WhatsApp Business. WhatsApp solo permite qu
 
   ```sh
   npx convex run companies:list                                                     # empresas, dueños e ids
+  # Crea la empresa de alguien que aún no ha entrado: al iniciar sesión con ese correo ya es su dueño.
+  npx convex run companies:createFor '{"email": "cliente@gmail.com", "name": "Empresa", "timeZone": "America/Cancun", "country": "MX"}'
   npx convex run companies:setSenderDomain '{"companyId": "<id>", "senderDomain": "empresa.com"}'
   npx convex run members:transferOwnership '{"companyId": "<id>", "email": "nuevo-dueno@gmail.com"}'
   ```
+
+### Operadores: preparar una empresa y dar soporte
+
+Quien opera la plataforma entra a las empresas **como sí mismo**, nunca como uno de sus usuarios. Los operadores son los correos de `SUPPORT_EMAILS` (separados por comas); sin esa variable no hay ninguno, y quitar un correo le quita el acceso de inmediato:
+
+```sh
+npx convex env set SUPPORT_EMAILS "ana@deliverado.com, luis@deliverado.com"   # con --prod en producción
+```
+
+Con esa cuenta de Google, la página `/operador` muestra todas las empresas:
+
+- **Preparar empresa** la crea sin dueño. Al entrar se puede cambiar todo (logo, configuración, vehículos, clientes), agregar **Clientes de ejemplo** y alternar entre la oficina y la app del teléfono para enseñarla. No envía ningún recordatorio. Los clientes de ejemplo solo llevan ubicación si la empresa ya tiene zona de servicio.
+- **Entregar** pide el correo del dueño. Borra los clientes de ejemplo, los que se crearon al registrar entregas o visitas de prueba, y todas las entregas, visitas, rutas y contactos; conserva lo demás y al final le da la empresa. Si ya sabes el correo y no hay nada que preparar, también sirve `companies:createFor`.
+- **Entrar** a una empresa en uso pide un motivo, dura una hora, solo vale en ese navegador y es de **solo lectura**. **Permitir editar** pide otro motivo y dura hasta salir. Ni así se puede registrar entregas o visitas, cambiar usuarios, cambiar el token de WhatsApp, enviar pruebas ni exportar los datos.
+
+El dueño y los administradores ven cada acceso, con sus motivos, en **Configuración → Empresa → Accesos de soporte**. Se registra la sesión y si se permitió editar, no cada cambio. Lo que un chofer tiene sin subir está en su teléfono: desde aquí no se ve.
+
+Todo pasa por `getViewer` (`convex/lib/access.ts`), que es donde se rechaza cualquier cambio en modo solo lectura. Una **acción** nueva que envíe algo tiene que comprobar `support` por su cuenta, como `companies.viewerReminderConfig`: ahí `getViewer` no la distingue de una consulta.
 
 ### Publicar esta versión sobre la anterior
 
@@ -433,6 +453,7 @@ convex/            Backend: esquema, funciones y reglas de acceso
   lib/access.ts    Quién puede qué: roles, permisos y a qué empresa pertenece cada fila
   companies.ts     Crear una empresa y su configuración
   members.ts       Usuarios de una empresa y sus roles
+  support.ts, lib/operators.ts  Operadores: preparar y entregar una empresa, y entrar a dar soporte
   testLogin.ts, lib/testLogin.ts  Usuarios de prueba para entrar sin Google, solo en desarrollo
   lib/sender.ts    Remitente de los correos de cada empresa
   isolation.test.ts, tenancy.static.test.ts  Que una empresa nunca vea ni cambie lo de otra
@@ -452,6 +473,7 @@ src/
   pages/admin/     Entregas, Visitas, Rutas, Empleados, Clientes, Vehículos
   pages/admin/settings/  Configuración: Empresa, Usuarios, Recordatorios
   pages/login/     Entrar (/entrar), sin acceso y crear empresa
+  pages/operator/  Página de los operadores (/operador)
   pages/public/    Sitio público: página de inicio, privacidad, términos, y su encabezado y pie
   pages/public/content.ts  Planes, precios, oferta, preguntas y número de WhatsApp del sitio
   components/RouteMap.tsx  Mapa de la ruta (Google Maps)

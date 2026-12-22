@@ -260,7 +260,14 @@ export async function findOrCreateClient(
   if (!key) throw new ConvexError("Escribe el nombre del cliente.");
   const existing = await clientByKey(ctx, companyId, key);
   if (existing) return existing;
-  const id = await insertClient(ctx, companyId, { name: clean, key }, { prospect: prospect || undefined });
+  // While the company is being prepared, whoever a delivery or a visit makes up is made up too.
+  const { setup } = await getCompany(ctx, companyId);
+  const id = await insertClient(
+    ctx,
+    companyId,
+    { name: clean, key },
+    { prospect: prospect || undefined, sample: setup || undefined },
+  );
   return (await getOwned(ctx, companyId, id))!;
 }
 
@@ -523,6 +530,8 @@ export const merge = mutation({
       notes: into.notes ?? from.notes,
       // A client as soon as one of the two is.
       prospect: into.prospect && from.prospect ? true : undefined,
+      // Made up only if both were: a real one is never deleted at the handover.
+      sample: into.sample && from.sample ? true : undefined,
     });
     const reminders = await ctx.db
       .query("reminders")

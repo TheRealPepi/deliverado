@@ -10,7 +10,14 @@ type MeResult = NonNullable<FunctionReturnType<typeof api.users.me>>;
 export type Me = Pick<MeResult, "_id" | "name" | "email" | "image" | "can"> & {
   memberRole: Role;
   company: NonNullable<MeResult["company"]>;
+  /** An operator of the platform, who has the page to enter companies. */
+  operator?: boolean;
+  /** Inside this company as support, not as one of its people. */
+  support?: MeResult["support"];
 };
+
+/** The operators' page. */
+export const OPERATOR_PATH = "/operador";
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: "Dueño",
@@ -50,7 +57,16 @@ export function memberFrom(result: MeResult | null | undefined): Me | null {
   // Also missing altogether, in a profile stored by an older version of the app.
   if (!result || !result.memberRole || !result.company) return null;
   const { _id, name, email, image, can, memberRole, company } = result;
-  return { _id, name, email, image, can, memberRole, company };
+  const me: Me = { _id, name, email, image, can, memberRole, company };
+  // Missing in a profile stored by an older version of the app.
+  if (result.operator) me.operator = true;
+  if (result.support) {
+    me.support = result.support;
+    // The phone app keeps drafts and what is waiting to upload by this id:
+    // what an operator tries out in a company must never upload to another one.
+    me._id = `${_id}:${company._id}` as Id<"users">;
+  }
+  return me;
 }
 
 /**

@@ -101,3 +101,11 @@ test("the stored profile of someone who delivers and visits opens both", () => {
   // One stored before they were given the second role opens what they did then.
   expect(fieldWork(upgradeCachedMe(DRIVER))).toEqual({ deliver: true, visit: false });
 });
+
+test("support is told apart, and keeps what it tries out in one company away from any other", () => {
+  const support = { setup: true, canEdit: true, phoneApp: true, expiresAt: 1 };
+  const inside = memberFrom(result({ ...DRIVER, operator: true, support }));
+  expect(inside).toMatchObject({ _id: "user1:company1", operator: true, support });
+  // An operator in their own company is one more of its people.
+  expect(memberFrom(result({ ...DRIVER, operator: true, support: null }))).toMatchObject({ _id: "user1" });
+});

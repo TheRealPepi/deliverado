@@ -8,9 +8,11 @@ import {
   legacyRole,
   requireOffice,
   requireVisits,
+  supportCanEdit,
   type Role,
 } from "./lib/access";
 import { logoOf } from "./companies";
+import { isOperatorEmail } from "./lib/operators";
 import { deliveredAt } from "./lib/rows";
 import { byName } from "./lib/text";
 import { companyMembers, userByEmail } from "./members";
@@ -50,8 +52,9 @@ export const me = query({
   handler: async (ctx) => {
     const viewer = await getViewer(ctx);
     if (viewer === null) return null;
-    const { user, member } = viewer;
-    const company = member && (await getCompany(ctx, member.companyId));
+    const { user, support, access } = viewer;
+    const company = access && (await getCompany(ctx, access.companyId));
+    const operator = isOperatorEmail(user.email, process.env);
 
     return {
       _id: user._id,
@@ -60,9 +63,9 @@ export const me = query({
       image: user.image ?? null,
       // "admin" or "driver": all that app versions from before companies know
       // (null for a salesperson, whom they have no screen for).
-      role: legacyRole(member?.role),
-      memberRole: member?.role ?? null,
-      can: capabilitiesFor(member?.role),
+      role: legacyRole(access?.role),
+      memberRole: access?.role ?? null,
+      can: capabilitiesFor(access?.role),
       company: company && {
         _id: company._id,
         name: company.name,
@@ -71,7 +74,16 @@ export const me = query({
         serviceArea: company.serviceArea ?? null,
         logo: await logoOf(ctx, company),
       },
-      canCreateCompany: member === null && !!user.email,
+      canCreateCompany: access === null && !operator && !!user.email,
+      // Runs the platform: has the page to prepare companies and give support.
+      operator,
+      // Inside `company` as support, not as one of its people.
+      support: support && {
+        setup: support.company.setup === true,
+        canEdit: supportCanEdit(support),
+        phoneApp: support.session.phoneApp === true,
+        expiresAt: support.session.expiresAt,
+      },
     };
   },
 });

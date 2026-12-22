@@ -1,0 +1,71 @@
+.banner {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-bottom: 1px solid var(--warning);
+  padding-top: env(safe-area-inset-top, 0px);
+  font-size: 14px;
+}
+
+.editing {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-bottom-color: var(--danger);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 8px 24px;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions button {
+  padding: 6px 12px;
+  border: 1px solid currentcolor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.actions button:disabled {
+  opacity: 0.6;
+}
+
+.actions .exit {
+  border-color: transparent;
+  background: var(--text);
+  color: #fff;
+}
+
+.message {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 24px 8px;
+}
+
+@media (max-width: 640px) {
+  .inner {
+    padding: 8px 16px;
+  }
+
+  .message {
+    padding: 0 16px 8px;
+  }
+}
