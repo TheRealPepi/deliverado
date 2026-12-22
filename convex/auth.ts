@@ -23,9 +23,18 @@ const TestLogin = ConvexCredentials<DataModel>({
   },
 });
 
+/**
+ * Always asks which Google account to use. Signing out of the app doesn't sign
+ * the browser out of Google, so without this Google may silently reuse the
+ * previous account, and there's no way to switch to another one.
+ */
+const GoogleLogin = Google({
+  authorization: { params: { prompt: "select_account" } },
+});
+
 // Anyone can complete Google sign-in, but every query and mutation checks that
 // the email is a member of a company (see lib/access.ts). This lets the app
 // show a clear "no access" screen instead of silently bouncing the user.
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
-  providers: [Google, ...(testLoginSecret(process.env) === null ? [] : [TestLogin])],
+  providers: [GoogleLogin, ...(testLoginSecret(process.env) === null ? [] : [TestLogin])],
 });
