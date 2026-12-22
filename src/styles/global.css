@@ -118,6 +118,7 @@ select.input:not([multiple]):not([size]):not(:focus):not(:disabled):hover {
   border-color: var(--muted);
 }
 
+input.input:disabled,
 select.input:disabled {
   cursor: not-allowed;
   opacity: 0.6;

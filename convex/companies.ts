@@ -4,6 +4,7 @@ import { internalMutation, internalQuery, mutation, query, type QueryCtx } from 
 import { getCompany, getViewer, memberByEmail, refuseLiveSupport, requireAdmin } from "./lib/access";
 import { countryByCode, countryForDialCode, DEFAULT_COUNTRY } from "./lib/countries";
 import { canonicalTimeZone, isIsoDate } from "./lib/dates";
+import { REMINDERS_AVAILABLE } from "./lib/due";
 import { isValidPoint } from "./lib/geo";
 import { LOGO_MAX_BYTES, LOGO_MAX_HEIGHT, LOGO_TYPES, logoProblem } from "./lib/logo";
 import {
@@ -273,6 +274,14 @@ export const updateReminders = mutation({
     const startDate = args.startDate.trim();
     if (startDate && !isIsoDate(startDate)) {
       throw new ConvexError("La fecha de inicio no es válida.");
+    }
+    if (startDate && !REMINDERS_AVAILABLE) {
+      const company = await getCompany(ctx, companyId);
+      if (!company.reminders?.startDate) {
+        throw new ConvexError(
+          "Los recordatorios de pago todavía están en desarrollo y no se pueden encender.",
+        );
+      }
     }
 
     const fromName = cleanSenderName(args.fromName);

@@ -223,6 +223,28 @@ test("a company saved with only a phone code shows the country it belongs to", a
   ).rejects.toThrow("clave de país");
 });
 
+test("reminders can't be turned on while in development, only changed or turned off", async () => {
+  const { t, companyId, asAdmin } = await setup();
+  const save = (startDate: string) =>
+    asAdmin.mutation(api.companies.updateReminders, { ...NO_REMINDERS, startDate });
+  const startDate = async () =>
+    (await asAdmin.query(api.companies.get, {})).reminders.startDate;
+
+  await expect(save("2026-01-01")).rejects.toThrow("en desarrollo");
+  expect(await startDate()).toBe("");
+  // The rest of the settings can still be saved.
+  await save("");
+
+  // A company that had them on keeps them until it turns them off.
+  await t.run(async (ctx) => {
+    await ctx.db.patch(companyId, { reminders: { startDate: "2026-01-01" } });
+  });
+  await save("2026-02-01");
+  expect(await startDate()).toBe("2026-02-01");
+  await save("");
+  await expect(save("2026-02-01")).rejects.toThrow("en desarrollo");
+});
+
 test("a company sets up its own reminders, and its WhatsApp token can't be read back", async () => {
   const { t, companyId, otherCompanyId, asAdmin, asRivalAdmin } = await setup();
   const whatsapp = { phoneNumberId: "1234567890", templateVencimiento: "", templateProximo: "", lang: "" };
@@ -239,6 +261,10 @@ test("a company sets up its own reminders, and its WhatsApp token can't be read 
     "plantilla",
   );
 
+  // On from before: they can't be turned on while in development.
+  await t.run(async (ctx) => {
+    await ctx.db.patch(companyId, { reminders: { startDate: "2025-12-01" } });
+  });
   await save({
     startDate: "2026-01-01",
     fromName: ' Cobranza "Bioclean" <x> ',

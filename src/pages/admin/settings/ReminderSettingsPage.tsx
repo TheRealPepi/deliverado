@@ -2,6 +2,7 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { REMINDERS_AVAILABLE } from "../../../../convex/lib/due";
 import { CenteredSpinner } from "../../../components/Spinner";
 import { formatIsoLong, isoDate } from "../../../lib/dates";
 import { errorMessage } from "../../../lib/errors";
@@ -101,6 +102,9 @@ function RemindersForm({
   }
 
   const on = saved.startDate !== "";
+  // While they're in development, only a company that has them on already can
+  // change the date (or turn them off).
+  const canTurnOn = REMINDERS_AVAILABLE || on;
   return (
     <form
       className={styles.stack}
@@ -113,9 +117,16 @@ function RemindersForm({
         <div className={styles.row}>
           <h2>Recordatorios de pago</h2>
           <span className={`${styles.badge} ${on ? "" : styles.badgeOff}`}>
-            {on ? "Encendidos" : "Apagados"}
+            {on ? "Encendidos" : canTurnOn ? "Apagados" : "En desarrollo"}
           </span>
         </div>
+        {!REMINDERS_AVAILABLE && (
+          <p className={styles.warning}>
+            {on
+              ? "Los recordatorios de pago todavía están en desarrollo. Si los apagas, por ahora no podrás volver a encenderlos."
+              : "Los recordatorios de pago todavía están en desarrollo y por ahora no se pueden encender. No se le envía ningún aviso automático a tus clientes."}
+          </p>
+        )}
         <p className={styles.hint}>
           Cada cliente con días de crédito recibe un aviso una semana antes de la fecha límite de
           pago de sus entregas a crédito y otro el día que vence, por la mañana. A quién y por dónde
@@ -128,6 +139,7 @@ function RemindersForm({
               className="input"
               type="date"
               value={startDate}
+              disabled={!canTurnOn}
               onChange={(e) => edited(setStartDate)(e.target.value)}
             />
             {startDate ? (
@@ -138,6 +150,7 @@ function RemindersForm({
               <button
                 type="button"
                 className="btn btn-ghost"
+                disabled={!canTurnOn}
                 onClick={() => edited(setStartDate)(isoDate())}
               >
                 Desde hoy

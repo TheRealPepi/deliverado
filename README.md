@@ -272,6 +272,8 @@ Cada cliente puede recibir avisos por correo, por WhatsApp o por ambos de sus en
 
 ### Activarlos
 
+> **En desarrollo:** por ahora ninguna empresa puede encenderlos; la pantalla muestra un aviso y el servidor lo rechaza. Las que ya los tenían encendidos los conservan y pueden apagarlos. Para habilitarlos, cambia `REMINDERS_AVAILABLE` a `true` en `convex/lib/due.ts`.
+
 Cada empresa los enciende en **Configuración → Recordatorios**, eligiendo desde qué día de entrega se avisa. Solo las entregas hechas a partir de ese día generan avisos, así que las entregas a crédito anteriores nunca los envían. Sin fecha, están apagados.
 
 Para ver qué se enviaría sin enviar nada (y con otra fecha, para probar). `companies:list` da el id de cada empresa:

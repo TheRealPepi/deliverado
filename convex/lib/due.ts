@@ -1,6 +1,12 @@
 // Payment deadline of a "credito" delivery and which reminder is due for it.
 import { daysBetween, isoDate, shiftDays, startOfDay } from "./dates";
 
+/**
+ * Whether a company can turn its reminders on. False while they are still being
+ * developed; a company that already has them on keeps them and can turn them off.
+ */
+export const REMINDERS_AVAILABLE: boolean = false;
+
 export const WEEK = 7;
 /** A deadline reminder that could not be sent is retried for this many days. */
 export const CATCH_UP_DAYS = 3;

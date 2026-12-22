@@ -186,6 +186,8 @@ test("the messages go out with the company's own sender and WhatsApp number", as
   vi.stubGlobal("fetch", send);
 
   await t.mutation(internal.companies.setSenderDomain, { companyId, senderDomain: "bioclean.example" });
+  // On from before: they can't be turned on while in development.
+  await t.run(async (ctx) => await ctx.db.patch(companyId, { reminders: { startDate: START } }));
   await asAdmin.mutation(api.companies.updateReminders, {
     startDate: START,
     fromName: "",
