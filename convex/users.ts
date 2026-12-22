@@ -1,7 +1,6 @@
 import type { Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import {
-  canCreateCompany,
   capabilitiesFor,
   displayName,
   getCompany,
@@ -43,8 +42,8 @@ async function visitStats(ctx: QueryCtx, companyId: Id<"companies">, userId: Id<
 
 /**
  * The signed-in user, their role and their company. Someone who isn't a member
- * of any company gets null in those: the app shows them the "no access" screen,
- * or the form to create a company if `canCreateCompany`.
+ * of any company gets null in those, and `canCreateCompany`: the app shows them
+ * the form to create one.
  */
 export const me = query({
   args: {},
@@ -72,7 +71,7 @@ export const me = query({
         serviceArea: company.serviceArea ?? null,
         logo: await logoOf(ctx, company),
       },
-      canCreateCompany: member === null && canCreateCompany(user.email),
+      canCreateCompany: member === null && !!user.email,
     };
   },
 });

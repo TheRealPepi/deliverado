@@ -21,7 +21,6 @@ export const MESSAGES = {
   trial: "Hola, quiero probar Deliverado con mi equipo.",
   founder: "Hola, quiero apartar un lugar de fundador en Deliverado.",
   leftBehind: "Hola, la app anterior de Deliverado dice que tengo registros sin subir.",
-  account: "Hola, quiero una cuenta de Deliverado para mi empresa.",
   terms: "Hola, tengo una duda sobre los términos de Deliverado.",
   plan: (name: string) => `Hola, me interesa el plan ${name} de Deliverado.`,
 };
@@ -220,7 +219,7 @@ export const FAQ: Question[] = [
   {
     question: "¿Cuánto tardamos en empezar?",
     answer:
-      "Nosotros cargamos a tus clientes y capacitamos a tu equipo. La app se aprende en 5 minutos: registrar una entrega es un recorrido paso a paso.",
+      "Creas tu cuenta en un minuto entrando con Google. Si quieres, nosotros cargamos a tus clientes y capacitamos a tu equipo. La app se aprende en 5 minutos: registrar una entrega es un recorrido paso a paso.",
   },
 ];
 

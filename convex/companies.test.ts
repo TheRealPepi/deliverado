@@ -28,29 +28,25 @@ const AREA = {
 
 const NO_REMINDERS = { startDate: "", fromName: "", fromLocalPart: "", replyTo: "", whatsapp: null };
 
-test("only the emails the operator listed can create a company, and it becomes theirs", async () => {
-  const { t, asCreator, asOutsider, asDriver } = await setup();
+test("anyone signed in without a company can create one, and it becomes theirs", async () => {
+  const { t, asCreator, asOwner, asAdmin, asDriver } = await setup();
   const create = (changes: Partial<typeof NEW_COMPANY> = {}) =>
     asCreator.mutation(api.companies.create, { ...NEW_COMPANY, ...changes });
 
-  // Signed in with Google, but nobody gave this email access to anything.
-  expect(await asOutsider.query(api.users.me)).toMatchObject({
+  await expect(t.mutation(api.companies.create, NEW_COMPANY)).rejects.toThrow("No tienes acceso");
+  // Someone already in a company, whatever their role, can't open another one.
+  for (const member of [asOwner, asAdmin, asDriver]) {
+    expect((await member.query(api.users.me))?.canCreateCompany).toBe(false);
+    await expect(member.mutation(api.companies.create, NEW_COMPANY)).rejects.toThrow(
+      "ya pertenece a una empresa",
+    );
+  }
+
+  // Signed in with Google and in no company: nobody had to give them access.
+  expect(await asCreator.query(api.users.me)).toMatchObject({
     role: null,
     memberRole: null,
     can: [],
-    company: null,
-    canCreateCompany: false,
-  });
-  await expect(asOutsider.mutation(api.companies.create, NEW_COMPANY)).rejects.toThrow(
-    "no está autorizado para crear una empresa",
-  );
-  await expect(t.mutation(api.companies.create, NEW_COMPANY)).rejects.toThrow("No tienes acceso");
-  await expect(asDriver.mutation(api.companies.create, NEW_COMPANY)).rejects.toThrow(
-    "ya pertenece a una empresa",
-  );
-
-  expect(await asCreator.query(api.users.me)).toMatchObject({
-    memberRole: null,
     company: null,
     canCreateCompany: true,
   });
@@ -80,18 +76,19 @@ test("only the emails the operator listed can create a company, and it becomes t
   await expect(create()).rejects.toThrow("ya pertenece a una empresa");
 });
 
-test("the list of who can create a company is read on every call", async () => {
+test("two people can each create their own company, apart from each other", async () => {
   const { asCreator, asOutsider } = await setup();
-  vi.stubEnv("COMPANY_CREATOR_EMAILS", "otra@example.com; NADIE@example.com");
-
-  expect((await asCreator.query(api.users.me))?.canCreateCompany).toBe(false);
-  await expect(asCreator.mutation(api.companies.create, NEW_COMPANY)).rejects.toThrow(
-    "no está autorizado",
-  );
-  expect((await asOutsider.query(api.users.me))?.canCreateCompany).toBe(true);
-
-  vi.stubEnv("COMPANY_CREATOR_EMAILS", "");
-  expect((await asOutsider.query(api.users.me))?.canCreateCompany).toBe(false);
+  const first = await asCreator.mutation(api.companies.create, NEW_COMPANY);
+  const second = await asOutsider.mutation(api.companies.create, {
+    ...NEW_COMPANY,
+    name: "Otra Empresa",
+  });
+  expect(second).not.toBe(first);
+  expect((await asOutsider.query(api.users.me))?.company).toMatchObject({
+    _id: second,
+    name: "Otra Empresa",
+  });
+  expect(await asOutsider.query(api.members.list, {})).toHaveLength(1);
 });
 
 test("each role gets its own part of the app", async () => {

@@ -24,7 +24,7 @@ export const TEST_COMPANY_NAME = "Empresa de Prueba";
 export type TestUser = {
   email: string;
   name: string;
-  /** Null: signed in, in no company (sees the "no access" screen). */
+  /** Null: signed in, in no company (sees the form to create one). */
   role: Role | null;
   /** What the sign-in panel calls them. */
   label: string;
@@ -37,7 +37,7 @@ const testUser = (local: string, name: string, role: Role | null, label: string)
   label,
 });
 
-/** One person for each role, and one without access. The first one owns the test company. */
+/** One person for each role, and one in no company. The first one owns the test company. */
 export const TEST_USERS: readonly TestUser[] = [
   testUser("dueno", "Dueña de Prueba", "owner", "Dueño"),
   testUser("admin", "Admin de Prueba", "admin", "Administrador"),
@@ -45,7 +45,7 @@ export const TEST_USERS: readonly TestUser[] = [
   testUser("chofer", "Chofer de Prueba", "driver", "Chofer"),
   testUser("vendedor", "Vendedora de Prueba", "sales", "Vendedor"),
   testUser("chofer-vendedor", "Chofer Vendedor de Prueba", "driverSales", "Chofer y vendedor"),
-  testUser("sin-acceso", "Sin Acceso de Prueba", null, "Sin acceso"),
+  testUser("sin-acceso", "Sin Acceso de Prueba", null, "Sin empresa"),
 ];
 
 export const TEST_OWNER_EMAIL = TEST_USERS[0].email;

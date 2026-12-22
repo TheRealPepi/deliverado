@@ -1229,6 +1229,11 @@
   font-size: 15px;
 }
 
+.closing .closingNumber a {
+  color: #fff;
+  font-weight: 600;
+}
+
 /* Tablet and narrow laptop */
 @media (max-width: 980px) {
   .plans {

@@ -43,11 +43,9 @@ Requiere Node.js 20 o más reciente.
    ```sh
    npx convex env set AUTH_GOOGLE_ID "<client id>"
    npx convex env set AUTH_GOOGLE_SECRET "<client secret>"
-   npx convex env set COMPANY_CREATOR_EMAILS "tu-correo@gmail.com"
    ```
 
-   - `COMPANY_CREATOR_EMAILS`: los correos que pueden **crear una empresa**. Separa varios con comas. Al entrar con uno de ellos (y sin pertenecer todavía a una empresa) la app muestra el formulario *Crea tu empresa*; quien la crea queda como su dueño y agrega al resto desde **Configuración → Usuarios**.
-   - Cualquier cuenta de Google puede iniciar sesión, pero si su correo no es usuario de ninguna empresa ni está en esa lista solo verá el mensaje "Tu correo no tiene acceso" y no podrá leer ni guardar nada.
+   - Cualquier cuenta de Google puede iniciar sesión. Si su correo no es usuario de ninguna empresa, la app le muestra el formulario *Crea tu empresa*; quien la crea queda como su dueño y agrega al resto desde **Configuración → Usuarios**. Quien ya es usuario de una empresa entra directo a ella y no puede crear otra.
 
 6. **Arrancar la app** en otra terminal:
 
@@ -83,7 +81,7 @@ Abre en el teléfono la dirección `https://<ip-de-tu-computadora>:5173` que mue
 
 ## Publicar
 
-1. Despliega el backend: `npx convex deploy` (crea el deployment de producción; repite el paso 3 y el 5 con `--prod`, por ejemplo `npx convex env set --prod COMPANY_CREATOR_EMAILS ...`).
+1. Despliega el backend: `npx convex deploy` (crea el deployment de producción; repite el paso 3 y el 5 con `--prod`, por ejemplo `npx convex env set --prod AUTH_GOOGLE_ID ...`).
 2. Publica el frontend en Vercel o Netlify con el comando de build
    `npx convex deploy --cmd 'npm run build'` y carpeta de salida `dist`
    (define `CONVEX_DEPLOY_KEY` en el hosting; ver la [guía de Convex](https://docs.convex.dev/production/hosting/)).
@@ -330,7 +328,7 @@ Cada empresa usa su propia cuenta de WhatsApp Business. WhatsApp solo permite qu
 ## Empresas, usuarios y roles
 
 - **Una empresa por correo.** Un correo es usuario de una sola empresa. Todo lo que se registra (clientes, entregas, facturas, vehículos, rutas, recordatorios, visitas) pertenece a la empresa de quien lo registró, y ninguna función devuelve ni cambia datos de otra.
-- **Crear una empresa:** solo los correos de `COMPANY_CREATOR_EMAILS` (ver [Configuración inicial](#configuración-inicial)). Para dar de alta a un cliente nuevo, agrega su correo a esa variable y pídele que entre a la app.
+- **Crear una empresa:** cualquiera que entre con Google y cuyo correo no sea usuario de ninguna empresa ve el formulario *Crea tu empresa* y queda como su dueño. Quien ya es usuario de una empresa (dueño, administrador, oficina, chofer o vendedor) no puede crear otra. Un empleado al que todavía no agregan también ve el formulario; la pantalla le pide que no cree otra empresa y que su administrador agregue su correo.
 - **Usuarios:** en **Configuración → Usuarios** se agrega el correo de Google de cada persona con su rol. No se envía invitación: la persona tiene acceso en cuanto entra con esa cuenta, y mientras tanto aparece como *Aún no ha entrado*. Cambiar el rol o quitar a alguien aplica en su siguiente acción.
 
   | Rol | Puede |
@@ -368,8 +366,7 @@ npx convex run --prod migrations:backfillCompany '{"ownerEmail": "tu-correo@gmai
 # 3. Tiene que responder "ready": true. Si no, corre migrations:stampRows y vuelve a revisar.
 npx convex run --prod migrations:status
 
-# 4. Quién puede crear empresas, y la dirección compartida de los recordatorios.
-npx convex env set --prod COMPANY_CREATOR_EMAILS "tu-correo@gmail.com"
+# 4. La dirección compartida de los recordatorios.
 npx convex env set --prod REMINDER_DEFAULT_FROM_EMAIL "avisos@tu-dominio.com"
 ```
 
@@ -390,7 +387,7 @@ Luego publica. Si alguna fila se quedó sin empresa, Convex rechaza la publicaci
 | `/terminos` | Términos y condiciones. **Es un borrador:** debe revisarlo un abogado. |
 
 - **Qué se edita y dónde:** todo lo que cambia con el negocio está en `src/pages/public/content.ts`: el número de WhatsApp, los planes y sus precios, las notas al pie, la oferta de lanzamiento, las preguntas y los datos de quien opera el servicio (`LEGAL`: razón social, domicilio y correo, que aparecen en los términos cuando se llenan). Los textos siguen la presentación de ventas (`Deliverado_Presentacion_Ventas.pdf`): si cambia una, cambia la otra. `content.test.ts` revisa que el precio anual de cada plan sea el mensual por los meses que se cobran.
-- **Registrarse:** no hay formulario. Una empresa solo la crea un correo de `COMPANY_CREATOR_EMAILS`, así que todos los botones de registro abren WhatsApp con un mensaje ya escrito (`whatsappLink`).
+- **Registrarse:** los botones de registro y prueba (encabezado, menú, portada y cierre) llevan a `app.deliverado.com/entrar` (`SIGN_IN_URL`): se entra con Google y se crea la empresa ahí mismo. Los botones de los planes, la oferta de fundador y el contacto siguen abriendo WhatsApp con un mensaje ya escrito (`whatsappLink`).
 - **Oferta de lanzamiento:** cuando se acaben los lugares, pon `FOUNDER_OFFER.enabled` en `false`: la página de inicio quita su sección, sus botones y su pregunta, y los términos sus cláusulas.
 - **Video de demostración:** está en `web/public/demo/` (video, portada `.jpg` y subtítulos `.vtt`) y se muestra en `/#video` (`DemoVideo.tsx`). Enseña la app real con una empresa y datos ficticios. No menciona precios, la oferta ni funciones de 2027, para que no caduque. Si lo cambias, ponle otro nombre a los archivos y actualízalo en `DemoVideo.tsx`: así nadie ve una copia guardada.
 - **Funciones con asterisco:** las que la presentación marca "en lanzamiento durante 2027" (`upcoming` en los planes y en la lista de funciones de `LandingPage.tsx`). Quita la marca cuando una se libere.

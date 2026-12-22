@@ -4,7 +4,6 @@ import { PUBLIC_URL } from "../../../convex/lib/origins";
 import { APP_NAME } from "../../lib/brand";
 import { isStandalone } from "../../lib/standalone";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { MESSAGES, whatsappLink } from "../public/content";
 import styles from "./Login.module.css";
 
 // The development server only: a production build doesn't even include the file.
@@ -56,12 +55,8 @@ export function LoginPage() {
           <GoogleLogo />
           {pending ? "Abriendo Google…" : "Entrar con Google"}
         </button>
-        <p className={styles.footnote}>Solo los correos autorizados pueden entrar.</p>
         <p className={styles.footnote}>
-          ¿Tu empresa aún no tiene cuenta?{" "}
-          <a href={whatsappLink(MESSAGES.account)} target="_blank" rel="noopener noreferrer">
-            Escríbenos por WhatsApp
-          </a>
+          ¿Tu empresa aún no usa {APP_NAME}? Entra con Google y créala en un minuto.
         </p>
         <p className={styles.legal}>
           <a href={`${PUBLIC_URL}/privacidad`}>Privacidad</a>

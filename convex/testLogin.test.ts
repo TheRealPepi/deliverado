@@ -76,7 +76,7 @@ test("a test user signs in with their role, in the test company alone", async ()
       email: testUser.email,
       name: testUser.name,
       memberRole: testUser.role,
-      canCreateCompany: false,
+      canCreateCompany: testUser.role === null,
     });
     expect(me?.company?.name ?? null).toBe(testUser.role === null ? null : TEST_COMPANY_NAME);
   }

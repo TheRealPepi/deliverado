@@ -49,24 +49,6 @@ export function legacyRole(role: Role | null | undefined): LegacyRole | null {
   return can.includes("deliver") ? "driver" : null;
 }
 
-/** Parses a comma/space/semicolon separated env var into a set of lowercase emails. */
-export function emailList(value: string | undefined): Set<string> {
-  return new Set(
-    (value ?? "")
-      .split(/[\s,;]+/)
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
-/**
- * Whether this email may create a company: only the ones listed in the
- * COMPANY_CREATOR_EMAILS env var, so nobody signs their company up on their own.
- */
-export function canCreateCompany(email: string | undefined): boolean {
-  return !!email && emailList(process.env.COMPANY_CREATOR_EMAILS).has(cleanEmail(email));
-}
-
 /** The membership of an email, however it was typed. An email is in at most one company. */
 export async function memberByEmail(ctx: QueryCtx, email: string | undefined) {
   if (!email) return null;

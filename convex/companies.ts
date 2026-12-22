@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
-import { canCreateCompany, getCompany, getViewer, requireAdmin } from "./lib/access";
+import { getCompany, getViewer, requireAdmin } from "./lib/access";
 import { canonicalTimeZone, isIsoDate } from "./lib/dates";
 import { isValidPoint } from "./lib/geo";
 import { LOGO_MAX_BYTES, LOGO_MAX_HEIGHT, LOGO_TYPES, logoProblem } from "./lib/logo";
@@ -17,9 +17,9 @@ import {
 import { cleanEmail, isEmail } from "./lib/text";
 import { serviceArea } from "./schema";
 
-// A company and its settings. Creating one is only for the emails in
-// COMPANY_CREATOR_EMAILS; from then on its owner and admins manage it here and
-// its users in `members.ts`.
+// A company and its settings. Anyone who signs in without being in a company
+// can create one; from then on its owner and admins manage it here and its
+// users in `members.ts`.
 
 const DEFAULT_TEMPLATES = {
   vencimiento: "recordatorio_pago_vencimiento",
@@ -53,8 +53,8 @@ function companyFields(args: {
 }
 
 /**
- * Creates a company with the caller as its owner. Only for people who aren't in
- * a company yet and whose email is in COMPANY_CREATOR_EMAILS.
+ * Creates a company with the caller as its owner. For anyone who signed in and
+ * isn't in a company yet: someone already in one (an employee included) can't.
  */
 export const create = mutation({
   args: { name: v.string(), timeZone: v.string(), phoneCountryCode: v.string() },
@@ -63,8 +63,8 @@ export const create = mutation({
     if (viewer === null) throw new ConvexError("No tienes acceso a esta aplicación.");
     const { user, member } = viewer;
     if (member) throw new ConvexError("Tu correo ya pertenece a una empresa.");
-    if (!user.email || !canCreateCompany(user.email)) {
-      throw new ConvexError("Tu correo no está autorizado para crear una empresa.");
+    if (!user.email) {
+      throw new ConvexError("Tu cuenta no tiene correo. Entra con una cuenta de Google que lo tenga.");
     }
 
     const companyId = await ctx.db.insert("companies", companyFields(args));

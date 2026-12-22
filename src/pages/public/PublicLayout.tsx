@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { APP_URL } from "../../../convex/lib/origins";
-import { CloseIcon, MenuIcon, WhatsAppIcon } from "../../components/Icons";
+import { CloseIcon, MenuIcon } from "../../components/Icons";
 import { APP_NAME, APP_TAGLINE } from "../../lib/brand";
 import { FOUNDER_OFFER, MESSAGES, WHATSAPP_DISPLAY, whatsappLink } from "./content";
 import styles from "./PublicLayout.module.css";
@@ -14,8 +14,8 @@ const SECTIONS = [
   { id: "preguntas", label: "Preguntas" },
 ];
 
-/** What the "sign up" buttons say: there is no form, they open WhatsApp. */
-export const SIGNUP_LABEL = FOUNDER_OFFER.enabled ? "Prueba gratis" : "Solicita una demo";
+/** What the "sign up" buttons say. They open the app's sign-in, where anyone creates their company. */
+export const SIGNUP_LABEL = FOUNDER_OFFER.enabled ? "Prueba gratis" : "Crea tu cuenta";
 
 /** A link that leaves the site for a WhatsApp chat with `message` written. */
 export function WhatsAppLink({
@@ -42,8 +42,11 @@ export function WhatsAppLink({
   );
 }
 
-/** "Iniciar sesión": at the app, which has its own address. */
-const SIGN_IN_URL = `${APP_URL}/entrar`;
+/**
+ * "Iniciar sesión", and where signing up starts: at the app, which has its own
+ * address. Someone in no company is offered to create one after signing in.
+ */
+export const SIGN_IN_URL = `${APP_URL}/entrar`;
 
 /**
  * Where a public page opens: at the section its address names (`/#precios`),
@@ -100,9 +103,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <a href={SIGN_IN_URL} className="btn btn-ghost">
               Iniciar sesión
             </a>
-            <WhatsAppLink message={MESSAGES.trial} className={`btn btn-primary ${styles.signup}`}>
+            <a href={SIGN_IN_URL} className={`btn btn-primary ${styles.signup}`}>
               {SIGNUP_LABEL}
-            </WhatsAppLink>
+            </a>
             <button
               type="button"
               className={styles.menuButton}
@@ -117,14 +120,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         </div>
         <nav id="menu-publico" className={styles.menu} aria-label="Secciones" hidden={!menuOpen}>
           {sectionLinks}
-          <WhatsAppLink
-            message={MESSAGES.trial}
-            className="btn btn-primary btn-lg"
-            onClick={closeMenu}
-          >
-            <WhatsAppIcon size={20} />
+          <a href={SIGN_IN_URL} className="btn btn-primary btn-lg" onClick={closeMenu}>
             {SIGNUP_LABEL}
-          </WhatsAppLink>
+          </a>
         </nav>
       </header>
 

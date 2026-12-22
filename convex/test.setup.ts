@@ -3,7 +3,6 @@
 // files with more than one dot in their name, so none of this reaches the backend.
 import { convexTest } from "convex-test";
 import type { FunctionArgs } from "convex/server";
-import { vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Doc, Id, TableNames } from "./_generated/dataModel";
 import { isoDate, shiftDays } from "./lib/dates";
@@ -17,9 +16,9 @@ export const ADMIN_EMAIL = "oficina@example.com";
 export const OFFICE_EMAIL = "auxiliar@example.com";
 export const DRIVER_EMAIL = "chofer@example.com";
 export const OTHER_DRIVER_EMAIL = "chofer2@example.com";
-/** Signed in, in no company, and allowed to create one. */
+/** Signed in, in no company: may create one. */
 export const CREATOR_EMAIL = "nueva-empresa@example.com";
-/** Signed in, in no company, and not allowed to create one. */
+/** Signed in, in no company, too: may create one as well. */
 export const OUTSIDER_EMAIL = "nadie@example.com";
 export const RIVAL_ADMIN_EMAIL = "oficina@rival.example";
 export const RIVAL_DRIVER_EMAIL = "chofer@rival.example";
@@ -41,8 +40,6 @@ export const FAR = { lat: 20.51, lng: -86.95 };
  * Two more people are signed in without being in any company.
  */
 export async function setup() {
-  vi.stubEnv("COMPANY_CREATOR_EMAILS", CREATOR_EMAIL);
-
   const t = convexTest(schema, modules);
   const company = (name: string, timeZone: string) =>
     t.run(

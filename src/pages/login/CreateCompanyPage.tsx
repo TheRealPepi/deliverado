@@ -9,8 +9,9 @@ import { browserTimeZone } from "../../lib/timeZones";
 import styles from "./Login.module.css";
 
 /**
- * For someone who signed in, isn't in any company and was invited to open one.
- * Once it's created `users.me` says they own it and the app opens.
+ * For someone who signed in and isn't in any company: they open their own.
+ * Once it's created `users.me` says they own it and the app opens. An employee
+ * whose admin hasn't added them yet lands here too, so the page tells them not to.
  */
 export function CreateCompanyPage({ email }: { email: string | null }) {
   const { signOut } = useAuthActions();
@@ -90,6 +91,10 @@ export function CreateCompanyPage({ email }: { email: string | null }) {
             {saving ? "Creando…" : "Crear empresa"}
           </button>
         </form>
+        <p className={styles.footnote}>
+          ¿Trabajas en una empresa que ya usa {APP_NAME}? No crees otra: pide a su administrador
+          que agregue tu correo.
+        </p>
         <button type="button" className={styles.link} onClick={() => void signOut()}>
           Entrar con otra cuenta
         </button>

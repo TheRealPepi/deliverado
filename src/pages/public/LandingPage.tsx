@@ -34,7 +34,7 @@ import {
 } from "./content";
 import { DemoVideo } from "./DemoVideo";
 import styles from "./Landing.module.css";
-import { PublicLayout, WhatsAppLink } from "./PublicLayout";
+import { PublicLayout, SIGN_IN_URL, WhatsAppLink } from "./PublicLayout";
 
 /**
  * The public home page: what the product solves,
@@ -46,7 +46,7 @@ import { PublicLayout, WhatsAppLink } from "./PublicLayout";
  */
 export function LandingPage() {
   const offer = FOUNDER_OFFER.enabled;
-  const startLabel = offer ? `Prueba ${FOUNDER_OFFER.trialDays} días gratis` : "Solicita una demo";
+  const startLabel = offer ? `Prueba ${FOUNDER_OFFER.trialDays} días gratis` : "Crea tu cuenta";
 
   return (
     <PublicLayout>
@@ -62,10 +62,9 @@ export function LandingPage() {
                 Comprueba cada entrega con fotos, firma y ubicación. Genera rutas inteligentes, cobra a tiempo y crece tu negocio.
               </p>
               <div className={styles.heroActions}>
-                <WhatsAppLink message={MESSAGES.trial} className={`btn btn-lg ${styles.cta}`}>
-                  <WhatsAppIcon size={20} />
+                <a href={SIGN_IN_URL} className={`btn btn-lg ${styles.cta}`}>
                   {startLabel}
-                </WhatsAppLink>
+                </a>
                 <Link
                   to={{ pathname: "/", hash: "#precios" }}
                   className={`btn btn-lg ${styles.ctaGhost}`}
@@ -341,14 +340,16 @@ export function LandingPage() {
             <h2>{APP_TAGLINE}</h2>
             <p>
               {offer
-                ? "Pruébala con tu equipo sin pagar nada. Escríbenos y te decimos cómo empezar."
-                : "Escríbenos y te mostramos cómo funciona con tu equipo."}
+                ? "Pruébala con tu equipo sin pagar nada. Crea tu cuenta con Google y empieza hoy."
+                : "Crea tu cuenta con Google y empieza hoy con tu equipo."}
             </p>
-            <WhatsAppLink message={MESSAGES.trial} className={`btn btn-lg ${styles.cta}`}>
-              <WhatsAppIcon size={20} />
-              Escríbenos por WhatsApp
-            </WhatsAppLink>
-            <p className={styles.closingNumber}>WhatsApp {WHATSAPP_DISPLAY}</p>
+            <a href={SIGN_IN_URL} className={`btn btn-lg ${styles.cta}`}>
+              {startLabel}
+            </a>
+            <p className={styles.closingNumber}>
+              ¿Dudas?{" "}
+              <WhatsAppLink message={MESSAGES.trial}>WhatsApp {WHATSAPP_DISPLAY}</WhatsAppLink>
+            </p>
           </div>
         </section>
       </main>
