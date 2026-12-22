@@ -2,6 +2,8 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
+import { DEFAULT_COUNTRY } from "../../../convex/lib/countries";
+import { CountrySelect } from "../../components/CountrySelect";
 import { TimeZoneSelect } from "../../components/TimeZoneSelect";
 import { APP_NAME } from "../../lib/brand";
 import { errorMessage } from "../../lib/errors";
@@ -18,7 +20,7 @@ export function CreateCompanyPage({ email }: { email: string | null }) {
   const create = useMutation(api.companies.create);
   const [name, setName] = useState("");
   const [timeZone, setTimeZone] = useState(browserTimeZone);
-  const [phoneCountryCode, setPhoneCountryCode] = useState("52");
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +28,7 @@ export function CreateCompanyPage({ email }: { email: string | null }) {
     setSaving(true);
     setError(null);
     try {
-      await create({ name, timeZone, phoneCountryCode });
+      await create({ name, timeZone, country });
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -73,14 +75,11 @@ export function CreateCompanyPage({ email }: { email: string | null }) {
             <TimeZoneSelect value={timeZone} onChange={setTimeZone} />
           </label>
           <label>
-            <span className="label">Clave de país de los teléfonos</span>
-            <input
-              className="input"
-              inputMode="numeric"
-              value={phoneCountryCode}
-              onChange={(e) => setPhoneCountryCode(e.target.value)}
-              placeholder="52"
-            />
+            <span className="label">País</span>
+            <CountrySelect value={country} onChange={setCountry} />
+            <span className={styles.hint}>
+              Los teléfonos escritos sin clave de país se toman de este país.
+            </span>
           </label>
           {error && <p className="error-text">{error}</p>}
           <button

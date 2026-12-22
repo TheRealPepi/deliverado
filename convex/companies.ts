@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { getCompany, getViewer, requireAdmin } from "./lib/access";
+import { countryByCode, countryForDialCode, DEFAULT_COUNTRY } from "./lib/countries";
 import { canonicalTimeZone, isIsoDate } from "./lib/dates";
 import { isValidPoint } from "./lib/geo";
 import { LOGO_MAX_BYTES, LOGO_MAX_HEIGHT, LOGO_TYPES, logoProblem } from "./lib/logo";
@@ -31,7 +32,8 @@ const DEFAULT_TEMPLATES = {
 function companyFields(args: {
   name: string;
   timeZone: string;
-  phoneCountryCode: string;
+  country?: string;
+  phoneCountryCode?: string;
   tagline?: string;
 }) {
   const name = args.name.trim().replace(/\s+/g, " ");
@@ -41,23 +43,41 @@ function companyFields(args: {
   const timeZone = canonicalTimeZone(args.timeZone);
   if (!timeZone) throw new ConvexError("Esa zona horaria no es válida.");
 
-  const phoneCountryCode = args.phoneCountryCode.replace(/[\s+]/g, "");
-  if (!/^[1-9]\d{0,3}$/.test(phoneCountryCode)) {
-    throw new ConvexError("La clave de país del teléfono no es válida (por ejemplo, 52 para México).");
-  }
+  const { country, phoneCountryCode } = countryFields(args);
 
   const tagline = (args.tagline ?? "").trim().replace(/\s+/g, " ");
   if (tagline.length > 120) throw new ConvexError("El lema es demasiado largo.");
 
-  return { name, timeZone, phoneCountryCode, tagline: tagline || undefined };
+  return { name, timeZone, country, phoneCountryCode, tagline: tagline || undefined };
 }
+
+/**
+ * The company's country and the phone code that comes from it. App versions
+ * from before the country was asked send only the phone code: it is still
+ * accepted, and the country is the one it belongs to, if any.
+ */
+function countryFields(args: { country?: string; phoneCountryCode?: string }) {
+  if (args.country !== undefined || args.phoneCountryCode === undefined) {
+    const country = countryByCode(args.country ?? "");
+    if (!country) throw new ConvexError("Elige el país de la empresa.");
+    return { country: country.code, phoneCountryCode: country.dial };
+  }
+  const phoneCountryCode = args.phoneCountryCode.replace(/[\s+]/g, "");
+  if (!/^[1-9]\d{0,3}$/.test(phoneCountryCode)) {
+    throw new ConvexError("La clave de país del teléfono no es válida (por ejemplo, 52 para México).");
+  }
+  return { country: countryForDialCode(phoneCountryCode)?.code, phoneCountryCode };
+}
+
+// `phoneCountryCode` only for app versions from before the country was asked.
+const countryArgs = { country: v.optional(v.string()), phoneCountryCode: v.optional(v.string()) };
 
 /**
  * Creates a company with the caller as its owner. For anyone who signed in and
  * isn't in a company yet: someone already in one (an employee included) can't.
  */
 export const create = mutation({
-  args: { name: v.string(), timeZone: v.string(), phoneCountryCode: v.string() },
+  args: { name: v.string(), timeZone: v.string(), ...countryArgs },
   handler: async (ctx, args) => {
     const viewer = await getViewer(ctx);
     if (viewer === null) throw new ConvexError("No tienes acceso a esta aplicación.");
@@ -104,6 +124,8 @@ export const get = query({
     return {
       name: company.name,
       timeZone: company.timeZone,
+      country:
+        company.country ?? countryForDialCode(company.phoneCountryCode)?.code ?? DEFAULT_COUNTRY,
       phoneCountryCode: company.phoneCountryCode,
       tagline: company.tagline ?? "",
       logo: await logoOf(ctx, company),
@@ -140,7 +162,7 @@ export const update = mutation({
   args: {
     name: v.string(),
     timeZone: v.string(),
-    phoneCountryCode: v.string(),
+    ...countryArgs,
     tagline: v.string(),
     // Left out = unchanged; null = no service area (address search everywhere).
     serviceArea: v.optional(v.union(serviceArea, v.null())),

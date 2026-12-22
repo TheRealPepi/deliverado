@@ -53,6 +53,7 @@ export const seed = internalMutation({
       (await ctx.db.insert("companies", {
         name: TEST_COMPANY_NAME,
         timeZone: "America/Cancun",
+        country: "MX",
         phoneCountryCode: "52",
       }));
 

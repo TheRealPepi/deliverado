@@ -342,7 +342,7 @@ Cada empresa usa su propia cuenta de WhatsApp Business. WhatsApp solo permite qu
 
   Cada persona tiene un solo rol. Quien hace entregas y visitas lleva el rol **Chofer y vendedor**: en su pantalla de inicio tiene **Nueva entrega** y **Nueva visita**, con lo de las dos cosas en la misma página, y puede registrar una entrega con una visita en curso. Dale ese rol cuando su teléfono ya haya abierto, con señal, la versión de la app que lo conoce: una versión anterior le pide actualizar la app.
 
-- **Configuración → Empresa:** logo (aparece en el encabezado de la app, junto al nombre; PNG, JPG o WebP, cuadrado u horizontal hasta 4 veces más ancho que alto, y de al menos 120 px de ancho y de alto), nombre (aparece en la app, en los PDF y en los recordatorios), lema, zona horaria (los días y las fechas límite de pago se cuentan en ella), clave de país de los teléfonos y zona de servicio (la búsqueda de direcciones al armar rutas se limita a ella).
+- **Configuración → Empresa:** logo (aparece en el encabezado de la app, junto al nombre; PNG, JPG o WebP, cuadrado u horizontal hasta 4 veces más ancho que alto, y de al menos 120 px de ancho y de alto), nombre (aparece en la app, en los PDF y en los recordatorios), lema, zona horaria (los días y las fechas límite de pago se cuentan en ella), país (los teléfonos escritos sin clave de país se toman de él) y zona de servicio (la búsqueda de direcciones al armar rutas se limita a ella).
 - **Para quien opera la instalación** (comandos internos, no están en la app):
 
   ```sh

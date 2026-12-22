@@ -8,6 +8,7 @@ import { LOGO_MAX_RATIO, LOGO_MIN_SIDE } from "../../../../convex/lib/logo";
 import { AddressSearch } from "../../../components/AddressSearch";
 import { CompanyLogo } from "../../../components/CompanyLogo";
 import { CenteredSpinner } from "../../../components/Spinner";
+import { CountrySelect } from "../../../components/CountrySelect";
 import { TimeZoneSelect } from "../../../components/TimeZoneSelect";
 import { downloadBlob } from "../../../lib/download";
 import { errorMessage } from "../../../lib/errors";
@@ -136,7 +137,7 @@ function CompanyForm({ company }: { company: Company }) {
   const [name, setName] = useState(company.name);
   const [tagline, setTagline] = useState(company.tagline);
   const [timeZone, setTimeZone] = useState(company.timeZone);
-  const [phoneCountryCode, setPhoneCountryCode] = useState(company.phoneCountryCode);
+  const [country, setCountry] = useState(company.country);
   // undefined: not touched, so saving leaves the area as it is.
   const [area, setArea] = useState<ServiceArea | null | undefined>(undefined);
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
@@ -159,7 +160,7 @@ function CompanyForm({ company }: { company: Company }) {
         name,
         tagline,
         timeZone,
-        phoneCountryCode,
+        country,
         ...(area === undefined ? {} : { serviceArea: area }),
       });
       setArea(undefined);
@@ -212,13 +213,11 @@ function CompanyForm({ company }: { company: Company }) {
             <TimeZoneSelect value={timeZone} onChange={edited(setTimeZone)} />
           </label>
           <label>
-            <span className="label">Clave de país de los teléfonos</span>
-            <input
-              className="input"
-              inputMode="numeric"
-              value={phoneCountryCode}
-              onChange={(e) => edited(setPhoneCountryCode)(e.target.value)}
-            />
+            <span className="label">País</span>
+            <CountrySelect value={country} onChange={edited(setCountry)} />
+            <span className={styles.fieldHint}>
+              Los teléfonos escritos sin clave de país se toman de este país.
+            </span>
           </label>
         </div>
         {timeZone !== company.timeZone && (

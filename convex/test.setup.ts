@@ -43,7 +43,7 @@ export async function setup() {
   const t = convexTest(schema, modules);
   const company = (name: string, timeZone: string) =>
     t.run(
-      async (ctx) => await ctx.db.insert("companies", { name, timeZone, phoneCountryCode: "52" }),
+      async (ctx) => await ctx.db.insert("companies", { name, timeZone, country: "MX", phoneCountryCode: "52" }),
     );
   const companyId = await company("Bioclean Green Cozumel", "America/Cancun");
   const otherCompanyId = await company("Limpieza Rival", "America/Tijuana");

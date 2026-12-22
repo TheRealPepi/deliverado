@@ -145,7 +145,10 @@ export default defineSchema({
     name: v.string(),
     // IANA zone ("America/Cancun"): days and deadlines are in the company's time.
     timeZone: v.string(),
-    // Added to WhatsApp numbers written without one ("52").
+    // ISO code of the company's country ("MX"), from `lib/countries.ts`.
+    // Missing in companies saved before it was asked: see `companies.get`.
+    country: v.optional(v.string()),
+    // Added to WhatsApp numbers written without one ("52"): the country's.
     phoneCountryCode: v.string(),
     // Line under the company name in reminder emails.
     tagline: v.optional(v.string()),

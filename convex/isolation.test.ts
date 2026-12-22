@@ -312,7 +312,7 @@ test("another company's ids behave like ones that don't exist, and nothing of ou
   await rival.mutation(api.companies.update, {
     name: "Limpieza Rival",
     timeZone: "America/Tijuana",
-    phoneCountryCode: "1",
+    country: "US",
     tagline: "",
     serviceArea: null,
   });

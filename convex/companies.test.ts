@@ -11,13 +11,13 @@ afterEach(() => {
 const NEW_COMPANY = {
   name: "  Lavandería   del Sur ",
   timeZone: "America/Mexico_City",
-  phoneCountryCode: "+52",
+  country: "mx",
 };
 
 const SETTINGS = {
   name: "Bioclean Cozumel",
   timeZone: "America/Cancun",
-  phoneCountryCode: "52",
+  country: "MX",
   tagline: "Desde 1996",
 };
 
@@ -52,7 +52,8 @@ test("anyone signed in without a company can create one, and it becomes theirs",
   });
   await expect(create({ name: " " })).rejects.toThrow("Escribe el nombre de la empresa");
   await expect(create({ timeZone: "America/Cozumel" })).rejects.toThrow("zona horaria no es válida");
-  await expect(create({ phoneCountryCode: "052" })).rejects.toThrow("clave de país");
+  await expect(create({ country: "XX" })).rejects.toThrow("Elige el país");
+  await expect(create({ country: "" })).rejects.toThrow("Elige el país");
 
   const companyId = await create();
   expect(await asCreator.query(api.users.me)).toMatchObject({
@@ -63,6 +64,7 @@ test("anyone signed in without a company can create one, and it becomes theirs",
       _id: companyId,
       name: "Lavandería del Sur",
       timeZone: "America/Mexico_City",
+      // The phone code comes from the country.
       phoneCountryCode: "52",
       serviceArea: null,
     },
@@ -134,16 +136,22 @@ test("a company's settings reach everyone in it, and nobody else", async () => {
     update({ serviceArea: { ...AREA, bounds: { ...AREA.bounds, west: -86, east: -87 } } }),
   ).rejects.toThrow("zona de servicio no es válida");
 
+  await expect(update({ country: "Narnia" })).rejects.toThrow("Elige el país");
+
   // Written however: the zone is saved as the time zone database names it.
-  await update({ timeZone: " america/new_york ", serviceArea: AREA });
+  await update({ timeZone: " america/new_york ", country: "CO", serviceArea: AREA });
   const company = {
     name: "Bioclean Cozumel",
     timeZone: "America/New_York",
-    phoneCountryCode: "52",
+    phoneCountryCode: "57",
     serviceArea: AREA,
   };
   expect((await asDriver.query(api.users.me))?.company).toMatchObject(company);
-  expect(await asAdmin.query(api.companies.get, {})).toMatchObject({ ...company, tagline: "Desde 1996" });
+  expect(await asAdmin.query(api.companies.get, {})).toMatchObject({
+    ...company,
+    country: "CO",
+    tagline: "Desde 1996",
+  });
   expect(await asAdmin.query(api.settings.get, {})).toEqual({ base: null, serviceArea: AREA });
 
   // Saving without the service area leaves it as it was; null removes it.
@@ -156,6 +164,34 @@ test("a company's settings reach everyone in it, and nobody else", async () => {
     name: "Limpieza Rival",
     timeZone: "America/Tijuana",
   });
+});
+
+test("a company saved with only a phone code shows the country it belongs to", async () => {
+  const { t, asAdmin, companyId } = await setup();
+  const { country: _, ...settings } = SETTINGS;
+  const saved = async (phoneCountryCode: string) => {
+    await t.run(async (ctx) => {
+      await ctx.db.patch(companyId, { country: undefined, phoneCountryCode });
+    });
+    return await asAdmin.query(api.companies.get, {});
+  };
+
+  expect(await saved("52")).toMatchObject({ country: "MX", phoneCountryCode: "52" });
+  expect(await saved("57")).toMatchObject({ country: "CO", phoneCountryCode: "57" });
+  // Shared by several countries: taken as the United States.
+  expect(await saved("1")).toMatchObject({ country: "US", phoneCountryCode: "1" });
+  // Not one of the list: Mexico, the default.
+  expect(await saved("44")).toMatchObject({ country: "MX", phoneCountryCode: "44" });
+
+  // An app version from before the country was asked still saves with the phone code.
+  await asAdmin.mutation(api.companies.update, { ...settings, phoneCountryCode: "+54" });
+  expect(await asAdmin.query(api.companies.get, {})).toMatchObject({
+    country: "AR",
+    phoneCountryCode: "54",
+  });
+  await expect(
+    asAdmin.mutation(api.companies.update, { ...settings, phoneCountryCode: "052" }),
+  ).rejects.toThrow("clave de país");
 });
 
 test("a company sets up its own reminders, and its WhatsApp token can't be read back", async () => {

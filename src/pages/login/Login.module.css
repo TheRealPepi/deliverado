@@ -64,6 +64,13 @@
   margin-top: 6px;
 }
 
+.hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .legal {
   display: flex;
   gap: 8px;
