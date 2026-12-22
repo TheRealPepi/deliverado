@@ -175,7 +175,7 @@ export default defineSchema({
   }),
 
   // Each time an operator of the platform entered a company (`convex/support.ts`):
-  // both what gives them access while it lasts and the log the company sees.
+  // both what gives them access while it lasts and the log of who entered.
   // The operator is never one of its members.
   supportSessions: defineTable({
     companyId: v.id("companies"),
@@ -185,10 +185,11 @@ export default defineSchema({
     operatorEmail: v.string(),
     // Only the sign-in that entered is inside: not the operator's other devices.
     authSessionId: v.id("authSessions"),
-    reason: v.string(),
+    // Not asked for by the app for now.
+    reason: v.optional(v.string()),
     // The company was still being prepared when they entered.
     setup: v.boolean(),
-    // When they allowed themselves to edit a company already in use, and why.
+    // When they allowed themselves to edit a company already in use (and why, not asked for now).
     editingSince: v.optional(v.number()),
     editingReason: v.optional(v.string()),
     // Trying the phone app instead of the office (only while preparing it).

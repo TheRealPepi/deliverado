@@ -77,11 +77,10 @@ test("only an operator can use any of it", async () => {
   }
 });
 
-test("an operator sees nothing of a company until they enter it, with a reason", async () => {
+test("an operator sees nothing of a company until they enter it", async () => {
   const { asOperator, me, enter, companyId, asAdmin } = await setupSupport();
   expect(await me()).toMatchObject({ operator: true, company: null, support: null, canCreateCompany: false });
   await expect(asOperator.query(api.clients.listAdmin, {})).rejects.toThrow("No tienes acceso");
-  await expect(asOperator.mutation(api.support.enter, { companyId, reason: "  x " })).rejects.toThrow("motivo");
 
   await enter(companyId);
   expect(await me()).toMatchObject({
@@ -128,8 +127,7 @@ test("in a company in use nothing can be changed until they allow it", async () 
   await refused(asOperator.mutation(api.members.add, { email: "x@example.com", role: "admin" }));
   await refused(asOperator.mutation(api.deliveries.generateUploadUrl, {}));
 
-  await expect(asOperator.mutation(api.support.allowEditing, { reason: "" })).rejects.toThrow("motivo");
-  await asOperator.mutation(api.support.allowEditing, { reason: "Corregir el nombre" });
+  await asOperator.mutation(api.support.allowEditing, {});
   await asOperator.mutation(api.clients.rename, { clientId, name: "Hotel Nuevo" });
   expect((await row(clientId)).name).toBe("HOTEL NUEVO");
 
@@ -188,7 +186,7 @@ test("a session ends on leaving, when its time is up, and when the email is off 
   expect(await me()).toMatchObject({ operator: false, company: null });
 });
 
-test("the company's owner and admins see who entered, when and why", async () => {
+test("each time support enters is kept, with or without a reason, for that company's owner and admins alone", async () => {
   const { asOperator, enter, companyId, asOwner, asAdmin, asOffice, asRivalAdmin } = await setupSupport();
   await enter(companyId);
   await asOperator.mutation(api.support.allowEditing, { reason: "Corregir un cliente" });
@@ -206,6 +204,9 @@ test("the company's owner and admins see who entered, when and why", async () =>
   }
   await expect(asOffice.query(api.support.log, {})).rejects.toThrow();
   expect(await asRivalAdmin.query(api.support.log, {})).toEqual([]);
+
+  await asOperator.mutation(api.support.enter, { companyId });
+  expect((await asOwner.query(api.support.log, {}))[0]).toMatchObject({ reason: null, editingSince: null });
 });
 
 test("a company being prepared can be set up and tried, and sends no reminders", async () => {

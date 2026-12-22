@@ -13,19 +13,18 @@ import { deleteSome } from "./privacy";
 //
 // An operator enters as themselves, never as someone of the company: what they
 // may do inside is decided in `lib/access.ts` (`getViewer`), and each time they
-// enter is kept, with the reason, where the company's admins can see it (`log`).
+// enter is kept (`log`).
 
 /** How long an operator is inside before having to enter again. */
 export const SUPPORT_SESSION_MS = 60 * 60_000;
 
-const MIN_REASON = 5;
 const MAX_REASON = 300;
 
-function cleanReason(text: string) {
-  const reason = cleanText(text);
-  if (reason.length < MIN_REASON) throw new ConvexError("Escribe el motivo: la empresa podrá verlo.");
+/** Optional: the app doesn't ask for it for now. */
+function cleanReason(text: string | undefined) {
+  const reason = cleanText(text ?? "");
   if (reason.length > MAX_REASON) throw new ConvexError("El motivo es demasiado largo.");
-  return reason;
+  return reason || undefined;
 }
 
 /** The company an operator names, refused while it is being handed over. */
@@ -87,7 +86,7 @@ export const createCompany = mutation({
 
 /** Enters a company, on this sign-in only: read-only unless it is being prepared. */
 export const enter = mutation({
-  args: { companyId: v.id("companies"), reason: v.string() },
+  args: { companyId: v.id("companies"), reason: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const { user, authSessionId } = await requireOperator(ctx);
     const company = await namedCompany(ctx, args.companyId);
@@ -132,9 +131,9 @@ async function requireInside(ctx: QueryCtx) {
   return support;
 }
 
-/** Allows changes in a company already in use until this session ends. The reason goes in the log. */
+/** Allows changes in a company already in use until this session ends. When it was goes in the log. */
 export const allowEditing = mutation({
-  args: { reason: v.string() },
+  args: { reason: v.optional(v.string()) },
   handler: async (ctx, args) => {
     // guard: `requireInside` only answers an operator inside a company.
     const support = await requireInside(ctx);
@@ -289,10 +288,10 @@ export const finishHandover = internalMutation({
   },
 });
 
-/** How many of the latest times support entered the settings page lists. */
+/** How many of the latest times support entered `log` gives. */
 const LOG_LENGTH = 50;
 
-/** Who from the platform entered the caller's company, when and why, newest first. */
+/** Who from the platform entered the caller's company, when and why, newest first. No page shows it for now. */
 export const log = query({
   args: {},
   handler: async (ctx) => {
@@ -309,7 +308,7 @@ export const log = query({
       enteredAt: session._creationTime,
       // Null while they are still inside.
       endedAt: session.endedAt ?? null,
-      reason: session.reason,
+      reason: session.reason ?? null,
       setup: session.setup,
       editingSince: session.editingSince ?? null,
       editingReason: session.editingReason ?? null,

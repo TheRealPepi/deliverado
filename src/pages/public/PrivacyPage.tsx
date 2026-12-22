@@ -181,10 +181,9 @@ export function PrivacyPage() {
           <p>
             Para dar soporte, una persona autorizada de {APP_NAME} puede entrar a su empresa en la app.
             Entra con su propio nombre, nunca como uno de sus usuarios, por un máximo de una hora y en
-            modo solo lectura; para hacer un cambio tiene que indicarlo aparte, con el motivo. No puede
-            registrar entregas ni visitas, cambiar usuarios, enviar mensajes de prueba ni exportar los
-            datos. El dueño y los administradores ven quién entró, cuándo, por qué y si pudo hacer
-            cambios en Configuración → Empresa → Accesos de soporte.
+            modo solo lectura; para hacer un cambio tiene que activarlo aparte. No puede registrar
+            entregas ni visitas, cambiar usuarios, enviar mensajes de prueba ni exportar los datos.
+            Guardamos un registro de quién entró, cuándo y si pudo hacer cambios.
           </p>
           <p>
             Si preparamos la cuenta antes de entregarla, al entregarla borramos los clientes de ejemplo

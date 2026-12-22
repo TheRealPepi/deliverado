@@ -6,8 +6,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { DEFAULT_COUNTRY } from "../../../convex/lib/countries";
 import { CountrySelect } from "../../components/CountrySelect";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Modal } from "../../components/Modal";
-import { ReasonDialog } from "../../components/ReasonDialog";
 import { CenteredSpinner } from "../../components/Spinner";
 import { TimeZoneSelect } from "../../components/TimeZoneSelect";
 import { APP_NAME } from "../../lib/brand";
@@ -130,7 +130,7 @@ export function OperatorPage({
       {dialog?.kind === "create" && <CreateDialog onClose={close} />}
       {dialog?.kind === "handOver" && <HandOverDialog company={dialog.company} onClose={close} />}
       {dialog?.kind === "enter" && (
-        <ReasonDialog
+        <ConfirmDialog
           title={`Entrar a ${dialog.company.name}`}
           intro={
             dialog.company.setup
@@ -138,10 +138,9 @@ export function OperatorPage({
               : "Es una empresa en uso: entras en modo solo lectura, por una hora."
           }
           action="Entrar"
-          initial={dialog.company.setup ? "Preparar la cuenta" : ""}
           onClose={close}
-          onSubmit={async (reason) => {
-            await enter({ companyId: dialog.company._id, reason });
+          onConfirm={async () => {
+            await enter({ companyId: dialog.company._id });
             navigate("/");
           }}
         />

@@ -365,9 +365,9 @@ Con esa cuenta de Google, la página `/operador` muestra todas las empresas:
 
 - **Preparar empresa** la crea sin dueño. Al entrar se puede cambiar todo (logo, configuración, vehículos, clientes), agregar **Clientes de ejemplo** y alternar entre la oficina y la app del teléfono para enseñarla. No envía ningún recordatorio. Los clientes de ejemplo solo llevan ubicación si la empresa ya tiene zona de servicio.
 - **Entregar** pide el correo del dueño. Borra los clientes de ejemplo, los que se crearon al registrar entregas o visitas de prueba, y todas las entregas, visitas, rutas y contactos; conserva lo demás y al final le da la empresa. Si ya sabes el correo y no hay nada que preparar, también sirve `companies:createFor`.
-- **Entrar** a una empresa en uso pide un motivo, dura una hora, solo vale en ese navegador y es de **solo lectura**. **Permitir editar** pide otro motivo y dura hasta salir. Ni así se puede registrar entregas o visitas, cambiar usuarios, cambiar el token de WhatsApp, enviar pruebas ni exportar los datos.
+- **Entrar** a una empresa en uso dura una hora, solo vale en ese navegador y es de **solo lectura**. **Permitir editar** se activa aparte y dura hasta salir. Ni así se puede registrar entregas o visitas, cambiar usuarios, cambiar el token de WhatsApp, enviar pruebas ni exportar los datos.
 
-El dueño y los administradores ven cada acceso, con sus motivos, en **Configuración → Empresa → Accesos de soporte**. Se registra la sesión y si se permitió editar, no cada cambio. Lo que un chofer tiene sin subir está en su teléfono: desde aquí no se ve.
+Cada acceso queda en la tabla `supportSessions` (panel de Convex): quién, cuándo y si se permitió editar, no cada cambio. Por ahora la app no pide un motivo ni se lo muestra a la empresa; `support.log` ya lo devuelve a su dueño y administradores para cuando se quiera mostrar. Lo que un chofer tiene sin subir está en su teléfono: desde aquí no se ve.
 
 Todo pasa por `getViewer` (`convex/lib/access.ts`), que es donde se rechaza cualquier cambio en modo solo lectura. Una **acción** nueva que envíe algo tiene que comprobar `support` por su cuenta, como `companies.viewerReminderConfig`: ahí `getViewer` no la distingue de una consulta.
 

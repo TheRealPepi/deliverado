@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
 import { errorMessage } from "../lib/errors";
 import { OPERATOR_PATH, type Me } from "../lib/me";
-import { ReasonDialog } from "./ReasonDialog";
+import { ConfirmDialog } from "./ConfirmDialog";
 import styles from "./SupportBanner.module.css";
 
 /** Minutes until then, for a label: looked at again every few seconds. */
@@ -111,13 +111,13 @@ export function SupportBanner({
       </div>
       {message && <div className={styles.message}>{message}</div>}
       {asking && (
-        <ReasonDialog
+        <ConfirmDialog
           title={`Permitir editar en ${company}`}
           intro="Es una empresa en uso: lo que cambies afecta a sus usuarios de inmediato. Dura hasta que salgas."
           action="Permitir editar"
           onClose={() => setAsking(false)}
-          onSubmit={async (reason) => {
-            await allowEditing({ reason });
+          onConfirm={async () => {
+            await allowEditing({});
           }}
         />
       )}

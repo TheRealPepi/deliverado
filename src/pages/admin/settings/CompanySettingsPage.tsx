@@ -10,8 +10,6 @@ import { CompanyLogo } from "../../../components/CompanyLogo";
 import { CenteredSpinner } from "../../../components/Spinner";
 import { CountrySelect } from "../../../components/CountrySelect";
 import { TimeZoneSelect } from "../../../components/TimeZoneSelect";
-import { APP_NAME } from "../../../lib/brand";
-import { formatShort } from "../../../lib/dates";
 import { downloadBlob } from "../../../lib/download";
 import { errorMessage } from "../../../lib/errors";
 import { LOGO_ACCEPT, prepareLogo, uploadLogo } from "../../../lib/logo";
@@ -33,7 +31,6 @@ export function CompanySettingsPage() {
       <LogoPanel company={company} />
       <CompanyForm company={company} />
       <ExportPanel />
-      <SupportLogPanel />
     </div>
   );
 }
@@ -294,46 +291,6 @@ function CompanyForm({ company }: { company: Company }) {
         {error && <span className="error-text">{error}</span>}
       </div>
     </form>
-  );
-}
-
-/** Each time someone from the platform entered the company, and why. */
-function SupportLogPanel() {
-  const log = useQuery(api.support.log);
-  return (
-    <section className={`card ${styles.panel}`}>
-      <h2>Accesos de soporte</h2>
-      <p className={styles.hint}>
-        Cada vez que alguien de {APP_NAME} entró a tu empresa para prepararla o darte soporte. Entra
-        con su propio nombre, por un máximo de una hora, y sin poder cambiar nada a menos que lo
-        indique aquí.
-      </p>
-      {log === undefined ? (
-        <CenteredSpinner />
-      ) : log.length === 0 ? (
-        <div className={styles.value}>Nadie de soporte ha entrado.</div>
-      ) : (
-        <ul className={styles.log}>
-          {log.map((entry) => (
-            <li key={entry._id} className={styles.value}>
-              <strong>{entry.operator}</strong> ({entry.email})
-              <span className={styles.subtle}>
-                {formatShort(entry.enteredAt)} –{" "}
-                {entry.endedAt === null ? "sigue dentro" : formatShort(entry.endedAt)}
-                {entry.setup && " · preparación de la cuenta"}
-              </span>
-              <div>Motivo: {entry.reason}</div>
-              {entry.editingSince !== null && (
-                <div>
-                  Pudo hacer cambios desde {formatShort(entry.editingSince)}: {entry.editingReason}
-                </div>
-              )}
-              {entry.editingSince === null && !entry.setup && <div>Solo lectura</div>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 
