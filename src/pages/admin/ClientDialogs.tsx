@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { CLIENT_REMINDERS_NOTICE, REMINDERS_AVAILABLE } from "../../../convex/lib/due";
 import {
   MAX_CLIENT_ADDRESS,
   MAX_CLIENT_NAME,
@@ -540,15 +541,17 @@ export function ReminderHistory({ client }: { client: Pick<AdminClient, "_id" | 
     <div className={styles.history}>
       <div className={styles.historyHeader}>
         <span className="label">Últimos avisos</span>
-        <button
-          type="button"
-          className="btn btn-soft"
-          onClick={() => void test()}
-          disabled={testing || !client.notifyBy}
-          title={client.notifyBy ? undefined : "Elige primero por dónde avisarle"}
-        >
-          Enviar prueba
-        </button>
+        {REMINDERS_AVAILABLE && (
+          <button
+            type="button"
+            className="btn btn-soft"
+            onClick={() => void test()}
+            disabled={testing || !client.notifyBy}
+            title={client.notifyBy ? undefined : "Elige primero por dónde avisarle"}
+          >
+            Enviar prueba
+          </button>
+        )}
       </div>
       {error && <p className="error-text">{error}</p>}
       {tested && (
@@ -735,45 +738,51 @@ export function NewClientDialog({
         </label>
 
         <h3 className={styles.formSection}>Recordatorios de pago</h3>
-        <p className={styles.formIntro}>
-          Opcional: un aviso una semana antes de la fecha límite de pago de cada entrega a crédito, y
-          otro el día que vence.
-        </p>
-        <label>
-          <span className="label">Días de crédito</span>
-          <input
-            className="input"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={365}
-            step={1}
-            placeholder="Por ejemplo, 30"
-            value={creditDays}
-            onChange={(e) => setCreditDays(e.target.value)}
-          />
-        </label>
-        <label>
-          <span className="label">Correo</span>
-          <input
-            className="input"
-            type="email"
-            placeholder="pagos@cliente.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label>
-          <span className="label">WhatsApp (con clave de país)</span>
-          <input
-            className="input"
-            type="tel"
-            placeholder="+52 987 123 4567"
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-          />
-        </label>
-        <Choices label="Avisar por" options={CHANNEL_OPTIONS} value={notifyBy} onChange={setNotifyBy} />
+        {REMINDERS_AVAILABLE ? (
+          <>
+            <p className={styles.formIntro}>
+              Opcional: un aviso una semana antes de la fecha límite de pago de cada entrega a crédito, y
+              otro el día que vence.
+            </p>
+            <label>
+              <span className="label">Días de crédito</span>
+              <input
+                className="input"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={365}
+                step={1}
+                placeholder="Por ejemplo, 30"
+                value={creditDays}
+                onChange={(e) => setCreditDays(e.target.value)}
+              />
+            </label>
+            <label>
+              <span className="label">Correo</span>
+              <input
+                className="input"
+                type="email"
+                placeholder="pagos@cliente.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label>
+              <span className="label">WhatsApp (con clave de país)</span>
+              <input
+                className="input"
+                type="tel"
+                placeholder="+52 987 123 4567"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+              />
+            </label>
+            <Choices label="Avisar por" options={CHANNEL_OPTIONS} value={notifyBy} onChange={setNotifyBy} />
+          </>
+        ) : (
+          <p className={styles.warning}>{CLIENT_REMINDERS_NOTICE}</p>
+        )}
         {error && <p className="error-text">{error}</p>}
       </form>
     </Modal>

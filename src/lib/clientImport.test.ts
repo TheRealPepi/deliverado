@@ -1,6 +1,12 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import { IMPORT_COLUMNS, previewImport, type ExistingClient, type PreviewRow } from "./clientImport";
+
+// Exercise the full set of spreadsheet columns, including reminder settings.
+vi.mock(import("../../convex/lib/due"), async (original) => ({
+  ...(await original()),
+  REMINDERS_AVAILABLE: true,
+}));
 
 const HEADERS = IMPORT_COLUMNS.map((column) => column.header);
 

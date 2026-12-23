@@ -5,6 +5,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { contactsOf, saveContact } from "./clientContacts";
 import { getCompany, getOwned, requireDelivery, requireOffice, requireVisits } from "./lib/access";
 import { personRow } from "./lib/contacts";
+import { CLIENT_REMINDERS_NOTICE, REMINDERS_AVAILABLE } from "./lib/due";
 import { isValidPoint } from "./lib/geo";
 import { photoUrl } from "./lib/photos";
 import { deliveredAt, deliveryRow, visitRow } from "./lib/rows";
@@ -346,6 +347,9 @@ export const create = mutation({
     const clash = await clientByKey(ctx, companyId, named.key);
     if (clash) throw new ConvexError(`Ya existe el cliente "${clash.name}".`);
 
+    if (!REMINDERS_AVAILABLE && (args.notifyBy || args.creditDays !== null)) {
+      throw new ConvexError(CLIENT_REMINDERS_NOTICE);
+    }
     const fields = valid(checkClientFields(args, phoneCountryCode));
     const unreachable = notifyError({ ...fields, notifyBy: args.notifyBy });
     if (unreachable) throw new ConvexError(unreachable);
@@ -437,6 +441,7 @@ export const updateBilling = mutation({
   handler: async (ctx, args) => {
     const { companyId } = await requireOffice(ctx);
     await requireClient(ctx, companyId, args.clientId);
+    if (!REMINDERS_AVAILABLE) throw new ConvexError(CLIENT_REMINDERS_NOTICE);
     const { phoneCountryCode } = await getCompany(ctx, companyId);
 
     const { email, whatsapp, creditDays } = valid(

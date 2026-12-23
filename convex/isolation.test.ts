@@ -43,13 +43,9 @@ async function setupTwoCompanies() {
       await deliveryArgs({ invoice: "F-1", vehicleId, payment: "credito", clientRequestId: "phone-1" }),
     );
     const { clientId } = (await t.run(async (ctx) => await ctx.db.get(deliveryId)))!;
-    await office.mutation(api.clients.updateBilling, {
-      clientId,
-      email: "pagos@hotel.mx",
-      whatsapp: "",
-      creditDays: 30,
-      notifyBy: "email",
-    });
+    await t.run((ctx) =>
+      ctx.db.patch(clientId, { email: "pagos@hotel.mx", creditDays: 30, notifyBy: "email" }),
+    );
     await office.mutation(api.settings.setBase, { base: HERE });
     const routeId = await office.mutation(api.routes.create, {
       driverId: ids.driverId,

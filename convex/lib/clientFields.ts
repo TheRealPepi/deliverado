@@ -1,6 +1,7 @@
 // What the office writes about a client, cleaned and checked the same way by
 // the mutations and by the import's preview (`src/lib/clientImport.ts`), so the
 // preview refuses exactly the rows the server would.
+import { CLIENT_REMINDERS_NOTICE, REMINDERS_AVAILABLE } from "./due";
 import {
   cleanEmail,
   cleanName,
@@ -283,5 +284,17 @@ export function importChanges(existing: ClientState | null, row: CleanImportRow)
 
 /** Why `changes` can't be made to `existing` (or to a new client), if they can't. */
 export function importError(existing: ClientState | null, changes: ImportChanges): string | null {
+  // Contact imports are still useful, but must not redirect existing reminders.
+  if (!REMINDERS_AVAILABLE) {
+    const channel = existing?.notifyBy;
+    if (
+      "notifyBy" in changes ||
+      "creditDays" in changes ||
+      ((channel === "email" || channel === "ambos") && "email" in changes) ||
+      ((channel === "whatsapp" || channel === "ambos") && "whatsapp" in changes)
+    ) {
+      return CLIENT_REMINDERS_NOTICE;
+    }
+  }
   return notifyError({ ...(existing ?? {}), ...changes });
 }

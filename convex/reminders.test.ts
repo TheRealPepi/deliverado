@@ -72,6 +72,38 @@ async function setupReminders() {
   return { ...base, client, delivery, pending };
 }
 
+test("client reminders are read-only during development, even when already configured", async () => {
+  const { asAdmin, client, row } = await setupReminders();
+  const clientId = await client();
+  const before = await row(clientId);
+  const billing = { email: "nuevo@hotel.mx", whatsapp: "", creditDays: 15, notifyBy: "email" as const };
+  await expect(
+    asAdmin.mutation(api.clients.updateBilling, { clientId, ...billing }),
+  ).rejects.toThrow("en desarrollo");
+  await expect(asAdmin.mutation(api.reminders.sendTest, { clientId })).rejects.toThrow("en desarrollo");
+  await expect(
+    asAdmin.mutation(api.clients.create, {
+      name: "Hotel Nuevo", prospect: false, contactName: "", phone: "", address: "", notes: "", ...billing,
+    }),
+  ).rejects.toThrow("en desarrollo");
+
+  for (const change of [{ email: billing.email }, { creditDays: 15 }, { notifyBy: "none" as const }]) {
+    await expect(
+      asAdmin.mutation(api.clients.importBatch, {
+        rows: [{ line: 2, name: before.name, ...change }],
+        approved: [clientId],
+      }),
+    ).rejects.toThrow("en desarrollo");
+  }
+  expect(await row(clientId)).toEqual(before);
+  await expect(
+    asAdmin.mutation(api.clients.importBatch, {
+      rows: [{ line: 2, name: "Hotel Nuevo", email: billing.email }],
+      approved: [],
+    }),
+  ).resolves.toMatchObject({ created: 1 });
+});
+
 test("a credit delivery due today gets one message per channel the client chose", async () => {
   const { client, delivery, pending } = await setupReminders();
   const clientId = await client();

@@ -13,7 +13,14 @@ import {
 import type { ReminderConfig } from "./companies";
 import { getCompany, getOwned, requireOffice } from "./lib/access";
 import { formatIsoLong, isIsoDate, isoDate, localParts, shiftDays } from "./lib/dates";
-import { deliveredRange, dueDateFor, reminderDue, WEEK } from "./lib/due";
+import {
+  CLIENT_REMINDERS_NOTICE,
+  deliveredRange,
+  dueDateFor,
+  REMINDERS_AVAILABLE,
+  reminderDue,
+  WEEK,
+} from "./lib/due";
 import { reminderEmailHtml } from "./lib/reminderEmail";
 import { reminderChannel, reminderKind } from "./schema";
 
@@ -399,6 +406,7 @@ export const sendTest = mutation({
     }
     const client = await getOwned(ctx, companyId, clientId);
     if (!client) throw new ConvexError("El cliente ya no existe.");
+    if (!REMINDERS_AVAILABLE) throw new ConvexError(CLIENT_REMINDERS_NOTICE);
     if (clientChannels(client).length === 0) {
       throw new ConvexError("Primero elige por dónde avisarle y guarda sus datos de contacto.");
     }

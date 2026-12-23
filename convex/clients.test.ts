@@ -1,10 +1,16 @@
 // @vitest-environment edge-runtime
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { clientStatus } from "./lib/clientStatus";
 import { DAY_MS } from "./lib/dates";
 import { FAR, HERE, setup, setupVisits } from "./test.setup";
+
+// Exercise billing validation with reminders enabled. reminders.test.ts covers the lock.
+vi.mock(import("./lib/due"), async (original) => ({
+  ...(await original()),
+  REMINDERS_AVAILABLE: true,
+}));
 
 test("the same client typed with different accents, case or spacing is one client", async () => {
   const { t, asDriver, deliveryArgs } = await setup();

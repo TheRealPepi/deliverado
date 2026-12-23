@@ -2,10 +2,12 @@
 import { daysBetween, isoDate, shiftDays, startOfDay } from "./dates";
 
 /**
- * Whether a company can turn its reminders on. False while they are still being
- * developed; a company that already has them on keeps them and can turn them off.
+ * Whether the office can configure reminders for clients and turn them on.
+ * Companies that already have them on keep them and can turn them off.
  */
 export const REMINDERS_AVAILABLE: boolean = false;
+export const CLIENT_REMINDERS_NOTICE =
+  "Los recordatorios de pago todavía están en desarrollo. Por ahora no puedes configurarlos ni enviar pruebas.";
 
 export const WEEK = 7;
 /** A deadline reminder that could not be sent is retried for this many days. */

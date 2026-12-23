@@ -129,8 +129,8 @@ function RemindersForm({
         )}
         <p className={styles.hint}>
           Cada cliente con días de crédito recibe un aviso una semana antes de la fecha límite de
-          pago de sus entregas a crédito y otro el día que vence, por la mañana. A quién y por dónde
-          se elige en Clientes.
+          pago de sus entregas a crédito y otro el día que vence, por la mañana.
+          {REMINDERS_AVAILABLE && " A quién y por dónde se elige en Clientes."}
         </p>
         <label>
           <span className="label">Avisar de las entregas hechas desde el</span>

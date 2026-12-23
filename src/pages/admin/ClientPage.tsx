@@ -4,6 +4,7 @@ import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { CLIENT_REMINDERS_NOTICE, REMINDERS_AVAILABLE } from "../../../convex/lib/due";
 import { ClientStatusSelect } from "../../components/ClientStatusSelect";
 import { ChevronLeftIcon, ExternalIcon } from "../../components/Icons";
 import { InvoiceNumbers } from "../../components/InvoiceNumbers";
@@ -429,12 +430,15 @@ function Loaded({
         <section className={`card ${base.section}`}>
           <div className={styles.sectionHeader}>
             <h2 className={base.sectionTitle}>Recordatorios de pago</h2>
-            <div className={styles.actions}>
-              <button type="button" className="btn btn-ghost" onClick={() => setDialog("billing")}>
-                Editar
-              </button>
-            </div>
+            {REMINDERS_AVAILABLE && (
+              <div className={styles.actions}>
+                <button type="button" className="btn btn-ghost" onClick={() => setDialog("billing")}>
+                  Editar
+                </button>
+              </div>
+            )}
           </div>
+          {!REMINDERS_AVAILABLE && <p className={list.warning}>{CLIENT_REMINDERS_NOTICE}</p>}
           <dl className={styles.rows}>
             <dt>Avisar por</dt>
             <dd>
@@ -541,7 +545,9 @@ function Loaded({
       {dialog === "merge" && (
         <MergeClientDialog from={client} onClose={closeDialog} onConfirm={onMerge} />
       )}
-      {dialog === "billing" && <BillingDialog client={client} onClose={closeDialog} />}
+      {REMINDERS_AVAILABLE && dialog === "billing" && (
+        <BillingDialog client={client} onClose={closeDialog} />
+      )}
       {editing && <ContactDialog contact={editing} onClose={() => setEditing(undefined)} />}
       {card && <Lightbox {...card} onClose={() => setCard(null)} />}
       {dialog === "details" && (
