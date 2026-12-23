@@ -16,7 +16,7 @@ export function PrivacyPage() {
       <main className={styles.page}>
         <div className={styles.doc}>
           <h1>Privacidad y manejo de datos</h1>
-          <p className={styles.updated}>Última actualización: 22 de diciembre de 2026</p>
+          <p className={styles.updated}>Última actualización: 23 de diciembre de 2026</p>
 
           <p className={styles.lead}>
             Los datos de cada empresa solo los ven las personas a quienes esa empresa da acceso, y los
@@ -175,8 +175,9 @@ export function PrivacyPage() {
           <p>
             Para dar soporte, una persona autorizada de {APP_NAME} puede entrar a su empresa en la app.
             Entra con su propio nombre, nunca como uno de sus usuarios, por un máximo de una hora y en
-            modo solo lectura; para hacer un cambio tiene que activarlo aparte. No puede registrar
-            entregas ni visitas, cambiar usuarios, enviar mensajes de prueba ni exportar los datos.
+            modo de solo lectura. Si activa la edición, puede agregar usuarios, incluidos
+            administradores. No puede cambiar los roles de los usuarios existentes, quitarles el
+            acceso, registrar entregas o visitas, enviar mensajes de prueba ni exportar los datos.
             Guardamos un registro de quién entró, cuándo y si pudo hacer cambios.
           </p>
           <p>

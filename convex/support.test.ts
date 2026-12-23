@@ -4,7 +4,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { isOperatorEmail } from "./lib/operators";
 import { SUPPORT_SESSION_MS } from "./support";
-import { HERE, OFFICE_EMAIL, OWNER_EMAIL, setupVisits } from "./test.setup";
+import { HERE, OFFICE_EMAIL, OWNER_EMAIL, RIVAL_DRIVER_EMAIL, setupVisits } from "./test.setup";
 
 // The operators of the platform: preparing a company and handing it over, and
 // entering one in use, as themselves, to look and (only if allowed) to change.
@@ -136,6 +136,40 @@ test("in a company in use nothing can be changed until they allow it", async () 
   await refused(asOperator.mutation(api.clients.rename, { clientId, name: "Otro" }));
 });
 
+test("support can onboard a driver in a live company only after allowing edits", async () => {
+  const { asOperator, operatorId, enter, companyId, row, signIn } = await setupSupport();
+  const email = "nuevo@example.com";
+  const addDriver = (email: string) => asOperator.mutation(api.members.add, { email, role: "driver" });
+  await enter(companyId);
+  await expect(addDriver(email)).rejects.toThrow(READ_ONLY);
+  await asOperator.mutation(api.support.allowEditing, {});
+
+  const id = await addDriver(email);
+  expect(await row(id)).toMatchObject({ companyId, email, role: "driver", addedBy: operatorId });
+  await expect(addDriver(email)).rejects.toThrow("ya es usuario");
+  await expect(addDriver(RIVAL_DRIVER_EMAIL)).rejects.toThrow("otra empresa");
+  await expect(addDriver(OPERATOR_EMAIL.toUpperCase())).rejects.toThrow("cuentas de operadores");
+  await expect(
+    asOperator.mutation(api.members.add, { email: "otra@example.com", role: "owner" }),
+  ).rejects.toThrow("solo tiene un dueño");
+
+  await asOperator.mutation(api.support.exit, {});
+  const driver = await signIn("Nuevo Chofer", email);
+  expect(await driver.query(api.users.me, {})).toMatchObject({ company: { _id: companyId }, memberRole: "driver" });
+});
+
+test("support can add an administrator but cannot make another operator one", async () => {
+  const { asOperator, enter, companyId, signIn } = await setupSupport();
+  await enter(companyId);
+  await asOperator.mutation(api.support.allowEditing, {});
+  const addAdmin = (email: string) => asOperator.mutation(api.members.add, { email, role: "admin" });
+  await expect(addAdmin("otra@deliverado.example")).rejects.toThrow("cuentas de operadores");
+  const email = "admin@example.com";
+  await addAdmin(email);
+  const admin = await signIn("Nueva Administradora", email);
+  expect(await admin.query(api.users.me, {})).toMatchObject({ company: { _id: companyId }, memberRole: "admin" });
+});
+
 test("some things support never does in a company in use, even with editing allowed", async () => {
   const { asOperator, enter, companyId, client, deliveryArgs, visitArgs, memberId } = await setupSupport();
   const clientId = await client("HOTEL");
@@ -151,7 +185,6 @@ test("some things support never does in a company in use, even with editing allo
   await never();
   const refused = (call: Promise<unknown>) => expect(call).rejects.toThrow(NEVER);
   await refused(asOperator.mutation(api.deliveries.create, await deliveryArgs()));
-  await refused(asOperator.mutation(api.members.add, { email: "x@example.com", role: "admin" }));
   await refused(asOperator.mutation(api.members.setRole, { memberId: member, role: "admin" }));
   await refused(asOperator.mutation(api.members.remove, { memberId: member }));
   await refused(asOperator.mutation(api.companies.setWhatsAppToken, { token: "" }));

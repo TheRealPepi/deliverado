@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { displayName, getOwned, memberByEmail, refuseLiveSupport, requireAdmin, type Role } from "./lib/access";
+import { isOperatorEmail } from "./lib/operators";
 import { cleanEmail, isEmail } from "./lib/text";
 import { memberRole } from "./schema";
 
@@ -69,12 +70,14 @@ function assignable(role: Role) {
 export const add = mutation({
   args: { email: v.string(), role: memberRole },
   handler: async (ctx, args) => {
-    const viewer = await requireAdmin(ctx, "manageUsers");
-    refuseLiveSupport(viewer);
-    const { user, companyId } = viewer;
+    const { user, companyId, support } = await requireAdmin(ctx, "manageUsers");
     const role = assignable(args.role);
     const email = cleanEmail(args.email);
     if (!isEmail(email)) throw new ConvexError("El correo no es válido.");
+    // A temporary support session must not give operators permanent access.
+    if (support && !support.company.setup && isOperatorEmail(email, process.env)) {
+      throw new ConvexError("Soporte no puede agregar cuentas de operadores a una empresa en uso.");
+    }
 
     const existing = await memberByEmail(ctx, email);
     if (existing) {

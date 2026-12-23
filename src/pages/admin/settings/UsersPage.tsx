@@ -5,7 +5,7 @@ import { api } from "../../../../convex/_generated/api";
 import type { Role } from "../../../../convex/lib/access";
 import { CenteredSpinner } from "../../../components/Spinner";
 import { errorMessage } from "../../../lib/errors";
-import { ROLE_HELP, ROLE_LABELS } from "../../../lib/me";
+import { type Me, ROLE_HELP, ROLE_LABELS } from "../../../lib/me";
 import list from "../ListPage.module.css";
 import styles from "./Settings.module.css";
 
@@ -48,7 +48,7 @@ function RoleSelect({
   );
 }
 
-export function UsersPage() {
+export function UsersPage({ support }: { support: Me["support"] }) {
   const members = useQuery(api.members.list);
   const setRole = useMutation(api.members.setRole);
   const remove = useMutation(api.members.remove);
@@ -83,7 +83,13 @@ export function UsersPage() {
           Escribe el correo de su cuenta de Google. Tendrá acceso en cuanto entre a la app con esa
           cuenta; no se le envía ninguna invitación.
         </p>
-        <AddUser />
+        {support && !support.canEdit ? (
+          <p className={styles.hint}>
+            Para agregar usuarios, selecciona <strong>Permitir editar</strong> en la barra de soporte.
+          </p>
+        ) : (
+          <AddUser />
+        )}
         <ul className={styles.roles}>
           {ASSIGNABLE.map((role) => (
             <li key={role}>
@@ -106,7 +112,8 @@ export function UsersPage() {
           </thead>
           <tbody>
             {members.map((member) => {
-              const fixed = member.role === "owner" || member.isMe;
+              const { role } = member;
+              const fixed = role === "owner" || member.isMe || support?.setup === false;
               return (
                 <tr key={member._id}>
                   <td>
@@ -128,13 +135,13 @@ export function UsersPage() {
                     </div>
                   </td>
                   <td>
-                    {member.role === "owner" || member.isMe ? (
-                      <span title={ROLE_HELP[member.role]}>{ROLE_LABELS[member.role]}</span>
+                    {fixed ? (
+                      <span title={ROLE_HELP[role]}>{ROLE_LABELS[role]}</span>
                     ) : (
                       <RoleSelect
                         className={`input ${styles.roleSelect}`}
                         label={`Rol de ${member.name ?? member.email}`}
-                        value={member.role}
+                        value={role}
                         onChange={(role) =>
                           void attempt(() => setRole({ memberId: member._id, role }))
                         }

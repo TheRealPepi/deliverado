@@ -200,7 +200,7 @@ function OfficeApp({ me }: { me: Me }) {
         {(manageCompany || manageUsers) && (
           <Route path="configuracion" element={<SettingsLayout me={me} />}>
             {manageCompany && <Route path="empresa" element={<CompanySettingsPage />} />}
-            {manageUsers && <Route path="usuarios" element={<UsersPage />} />}
+            {manageUsers && <Route path="usuarios" element={<UsersPage support={me.support} />} />}
             {manageCompany && <Route path="recordatorios" element={<ReminderSettingsPage />} />}
             <Route path="*" element={<Navigate to={settingsHome} replace />} />
             <Route index element={<Navigate to={settingsHome} replace />} />
