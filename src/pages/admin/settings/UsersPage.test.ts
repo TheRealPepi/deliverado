@@ -18,12 +18,13 @@ test("read-only support sees how to enable editing instead of the form", () => {
   expect(markup).not.toMatch(/<form|<select|Quitar/);
 });
 
-test("editing support can add admins and drivers but cannot edit the existing driver", () => {
+test("editing support can add users and change roles but cannot remove anyone", () => {
   const markup = render({ ...live, canEdit: true });
   expect(markup).toContain("<form");
   expect(markup).toContain('value="admin"');
   expect(markup).toContain('value="driver"');
-  expect(markup).not.toMatch(/value="owner"|Rol de driver|Quitar/);
+  expect(markup).toContain("Rol de driver");
+  expect(markup).not.toMatch(/value="owner"|Quitar/);
 });
 
 test("company admins and support during setup retain full controls", () => {

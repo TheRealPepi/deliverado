@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
-import { displayName, getOwned, memberByEmail, refuseLiveSupport, requireAdmin, type Role } from "./lib/access";
+import { displayName, getOwned, memberByEmail, refuseLiveSupport, requireAdmin, type Role, type Support } from "./lib/access";
 import { isOperatorEmail } from "./lib/operators";
 import { cleanEmail, isEmail } from "./lib/text";
 import { memberRole } from "./schema";
@@ -67,6 +67,11 @@ function assignable(role: Role) {
   return role;
 }
 
+/** A temporary support session must not give operators permanent access. */
+function refuseOperatorAccess(support: Support | null, email: string, refusal: string) {
+  if (support && !support.company.setup && isOperatorEmail(email, process.env)) throw new ConvexError(refusal);
+}
+
 export const add = mutation({
   args: { email: v.string(), role: memberRole },
   handler: async (ctx, args) => {
@@ -74,10 +79,7 @@ export const add = mutation({
     const role = assignable(args.role);
     const email = cleanEmail(args.email);
     if (!isEmail(email)) throw new ConvexError("El correo no es válido.");
-    // A temporary support session must not give operators permanent access.
-    if (support && !support.company.setup && isOperatorEmail(email, process.env)) {
-      throw new ConvexError("Soporte no puede agregar cuentas de operadores a una empresa en uso.");
-    }
+    refuseOperatorAccess(support, email, "Soporte no puede agregar cuentas de operadores a una empresa en uso.");
 
     const existing = await memberByEmail(ctx, email);
     if (existing) {
@@ -112,9 +114,13 @@ export const setRole = mutation({
   args: { memberId: v.id("members"), role: memberRole },
   handler: async (ctx, args) => {
     const viewer = await requireAdmin(ctx, "manageUsers");
-    refuseLiveSupport(viewer);
     const role = assignable(args.role);
     const member = await editableMember(ctx, viewer, args.memberId);
+    refuseOperatorAccess(
+      viewer.support,
+      member.email,
+      "Soporte no puede cambiar el rol de cuentas de operadores en una empresa en uso.",
+    );
     await ctx.db.patch(member._id, { role });
   },
 });
