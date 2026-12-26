@@ -85,7 +85,7 @@ export function UsersPage({ support }: { support: Me["support"] }) {
         </p>
         {support && !support.canEdit ? (
           <p className={styles.hint}>
-            Para agregar usuarios, selecciona <strong>Permitir editar</strong> en la barra de soporte.
+            Para agregar usuarios o cambiar roles, selecciona <strong>Permitir editar</strong> en la barra de soporte.
           </p>
         ) : (
           <AddUser />
@@ -113,7 +113,11 @@ export function UsersPage({ support }: { support: Me["support"] }) {
           <tbody>
             {members.map((member) => {
               const { role } = member;
-              const fixed = role === "owner" || member.isMe || support?.setup === false;
+              const fixed = role === "owner" || member.isMe;
+              // Support can change roles once editing is allowed, but never
+              // takes anyone out of a company in use.
+              const canSetRole = !fixed && (!support || support.canEdit);
+              const canRemove = !fixed && (!support || support.setup);
               return (
                 <tr key={member._id}>
                   <td>
@@ -135,7 +139,7 @@ export function UsersPage({ support }: { support: Me["support"] }) {
                     </div>
                   </td>
                   <td>
-                    {fixed ? (
+                    {!canSetRole ? (
                       <span title={ROLE_HELP[role]}>{ROLE_LABELS[role]}</span>
                     ) : (
                       <RoleSelect
@@ -149,7 +153,7 @@ export function UsersPage({ support }: { support: Me["support"] }) {
                     )}
                   </td>
                   <td>
-                    {!fixed && (
+                    {canRemove && (
                       <div className={list.actions}>
                         <button
                           type="button"

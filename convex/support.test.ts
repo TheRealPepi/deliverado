@@ -170,6 +170,39 @@ test("support can add an administrator but cannot make another operator one", as
   expect(await admin.query(api.users.me, {})).toMatchObject({ company: { _id: companyId }, memberRole: "admin" });
 });
 
+test("support can change roles in a live company only after allowing edits", async () => {
+  const { asOperator, asAdmin, enter, companyId, otherCompanyId, memberId, row, t } = await setupSupport();
+  const member = await memberId(OFFICE_EMAIL);
+  const rival = await t.run(
+    async (ctx) => (await ctx.db.query("members").collect()).find((m) => m.email === RIVAL_DRIVER_EMAIL)!._id,
+  );
+  const setRole = (memberId: Id<"members">, role: "admin" | "driver" | "owner") =>
+    asOperator.mutation(api.members.setRole, { memberId, role });
+  await enter(companyId);
+  await expect(setRole(member, "driver")).rejects.toThrow(READ_ONLY);
+  await asOperator.mutation(api.support.allowEditing, {});
+
+  await setRole(member, "admin");
+  expect((await row(member)).role).toBe("admin");
+  await setRole(member, "driver");
+  expect((await row(member)).role).toBe("driver");
+
+  await expect(setRole(member, "owner")).rejects.toThrow("solo tiene un dueño");
+  await expect(setRole(await memberId(OWNER_EMAIL), "driver")).rejects.toThrow("El dueño");
+  await expect(setRole(rival, "admin")).rejects.toThrow("ya no existe");
+
+  // Nor an operator the company itself added: that would outlast the session.
+  const operator = await t.run(
+    async (ctx) => await ctx.db.insert("members", { companyId, email: "otra@deliverado.example", role: "driver" }),
+  );
+  await expect(setRole(operator, "admin")).rejects.toThrow("cuentas de operadores");
+  await asAdmin.mutation(api.members.setRole, { memberId: operator, role: "office" });
+
+  // Being allowed in one company allows nothing in the next.
+  await enter(otherCompanyId);
+  await expect(setRole(rival, "admin")).rejects.toThrow(READ_ONLY);
+});
+
 test("some things support never does in a company in use, even with editing allowed", async () => {
   const { asOperator, enter, companyId, client, deliveryArgs, visitArgs, memberId } = await setupSupport();
   const clientId = await client("HOTEL");
@@ -185,7 +218,6 @@ test("some things support never does in a company in use, even with editing allo
   await never();
   const refused = (call: Promise<unknown>) => expect(call).rejects.toThrow(NEVER);
   await refused(asOperator.mutation(api.deliveries.create, await deliveryArgs()));
-  await refused(asOperator.mutation(api.members.setRole, { memberId: member, role: "admin" }));
   await refused(asOperator.mutation(api.members.remove, { memberId: member }));
   await refused(asOperator.mutation(api.companies.setWhatsAppToken, { token: "" }));
   await refused(asOperator.mutation(api.reminders.sendTest, { clientId }));
